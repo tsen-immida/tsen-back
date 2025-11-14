@@ -1,6 +1,7 @@
 ```mermaid
 erDiagram
     USER ||--o{ PLAYER : becomes
+    USER ||--|| PASSKEY : is_authorized_by
     GAMEROOM ||--|{ PLAYER : contains
     GAMEROOM ||--|{ ROUND : contains
     PLAYER ||--|{ ROUND : plays
@@ -10,6 +11,16 @@ erDiagram
         email TEXT
         pwHash TEXT
         followingId INTEGER FK
+    }
+    PASSKEY {
+        id TEXT PK
+        userId INTEGER FK
+        publicKey BLOB
+        webauthnUserId TEXT
+        counter INTEGER
+        deviceType TEXT "'singleDevice' | 'multiDevice'"
+        backedUp INTEGER "0 | 1"
+        transports TEXT "['ble' | 'cable' | 'hybrid' | 'internal' | 'nfc' | 'smart-card' | 'usb']"
     }
     PLAYER {
         userId INTEGER FK
