@@ -5,32 +5,32 @@ erDiagram
     GAMEROOM ||--|{ ROUND : contains
     PLAYER ||--|{ ROUND : plays
     USER {
-        string id PK
-        string nickname
-        string email
-        string pwHash
-        string followingId FK
+        id INTEGER PK
+        nickname TEXT
+        email TEXT
+        pwHash TEXT
+        followingId INTEGER FK
     }
     PLAYER {
-        string userId FK
-        string roomId FK
-        boolean ready
+        userId INTEGER FK
+        roomId INTEGER FK
+        ready INTEGER "0 | 1"
     }
     GAMEROOM {
-        string id PK
-        string hostId FK
-        integer maxUser
-        boolean public
-        boolean closed
+        id INTEGER PK
+        hostId INTEGER FK
+        maxUser INTEGER
+        public INTEGER "0 | 1"
+        closed INTEGER "0 | 1"
     }
     ROUND {
-        string id PK
-        string roomId FK
-        string player1Id FK
-        string(NULLABLE) player2Id FK
-        integer player1Score
-        integer(NULLABLE) player2Score
-        integer depth
-        integer status "enum status { PENDING=0, ONGOING, FINISHED, ABORTED }"
+        id INTEGER PK
+        roomId INTEGER FK
+        player1Id INTEGER FK
+        player2Id TEXT FK "NULLABLE"
+        player1Score INTEGER
+        player2Score INTEGER "NULLABLE"
+        depth INTEGER
+        status INTEGER "PENDING(0) | ONGOING(1) | FINISHED(2) | ABORTED(3) }"
     }
 ```
