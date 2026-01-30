@@ -1,0 +1,20 @@
+# Docker Compose override example
+# Copy this file to docker-compose.override.yml for local development
+# This file will be automatically loaded by docker-compose
+
+services:
+  mysql:
+    environment:
+      MYSQL_ROOT_PASSWORD: my_local_root_password
+      MYSQL_DATABASE: tsen_db_dev
+      MYSQL_USER: dev_user
+      MYSQL_PASSWORD: dev_password
+    ports:
+      - "3307:3306"  # Use different port to avoid conflicts
+    
+  phpmyadmin:
+    ports:
+      - "8081:80"  # Use different port for local development
+    environment:
+      PMA_USER: dev_user
+      PMA_PASSWORD: dev_password

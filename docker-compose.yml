@@ -1,0 +1,62 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: tsen-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-tsen_db}
+      MYSQL_USER: ${MYSQL_USER:-tsen_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-tsen_password}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    networks:
+      - tsen-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: .
+    container_name: tsen-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "mysql://${MYSQL_USER:-tsen_user}:${MYSQL_PASSWORD:-tsen_password}@mysql:3306/${MYSQL_DATABASE:-tsen_db}"
+      JWT_SECRET: ${JWT_SECRET:-super-secret}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - tsen-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: tsen-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "${PHPMYADMIN_PORT:-8080}:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: ${MYSQL_USER:-tsen_user}
+      PMA_PASSWORD: ${MYSQL_PASSWORD:-tsen_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - tsen-network
+
+networks:
+  tsen-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
