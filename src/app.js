@@ -8,6 +8,8 @@ import {
   setupGracefulShutdown,
   getServerConfig,
   validateEnvironment,
+  createCorsOriginHandler,
+  getCorsCredentials,
 } from "./shared/index.js";
 
 // 환경 설정 검증
@@ -26,53 +28,14 @@ const app = Fastify({
 
 // Register CORS plugin
 app.register(cors, {
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, Postman, etc.)
-    if (!origin) return callback(null, true);
-
-    // Get allowed origins from environment variables
-    const corsOrigin = process.env.CORS_ORIGIN;
-    const allowedOrigins = corsOrigin
-      ? corsOrigin.split(",").map((url) => url.trim())
-      : [];
-
-    // In development, add common development origins if not explicitly set
-    if (process.env.NODE_ENV !== "production" && allowedOrigins.length === 0) {
-      allowedOrigins.push(
-        "http://localhost:3000",
-        "http://localhost:3001",
-        "http://localhost:5173", // Vite default
-        "http://localhost:4173", // Vite preview
-        "http://localhost:8080", // Vue CLI default
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:3001",
-        "http://127.0.0.1:5173",
-      );
-    }
-
-    // Check if origin is allowed
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-
-    // Allow all origins in development when no CORS_ORIGIN is set
-    if (process.env.NODE_ENV !== "production" && !corsOrigin) {
-      return callback(null, true);
-    }
-
-    // Log rejected origins in development for debugging
-    if (process.env.NODE_ENV !== "production") {
-      console.warn(
-        `CORS: Origin '${origin}' not in allowed list:`,
-        allowedOrigins,
-      );
-    }
-
-    callback(new Error("Not allowed by CORS"));
-  },
-  credentials:
-    process.env.CORS_CREDENTIALS === "true" ||
-    process.env.NODE_ENV !== "production",
+  origin: createCorsOriginHandler(
+    process.env.NODE_ENV,
+    process.env.CORS_ORIGIN,
+  ),
+  credentials: getCorsCredentials(
+    process.env.NODE_ENV,
+    process.env.CORS_CREDENTIALS,
+  ),
   methods: ["GET", "PUT", "POST", "DELETE", "OPTIONS"],
 });
 

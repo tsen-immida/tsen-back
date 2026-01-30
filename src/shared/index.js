@@ -7,6 +7,9 @@
 export * from "./api/response.js";
 export * from "./api/error-handlers.js";
 
+// CORS 관련
+export * from "./cors.js";
+
 // 데이터베이스 관련
 export * from "./database/health.js";
 export * from "./database/connection.js";
