@@ -14,6 +14,7 @@ import {
   InvalidRefreshTokenError,
   InvalidTokenTypeError,
   NoChangesProvidedError,
+  TwoFactorRequiredError,
 } from "../../../shared/errors/index.js";
 import { jwtService } from "../../../shared/services/jwtService.js";
 import { getServerConfig } from "../../../shared/config/server.js";
@@ -82,6 +83,14 @@ export const signin = async (email, password, prismaClient) => {
   // 사용자 존재 확인
   const user = await prisma.user.findUnique({
     where: { email },
+    select: {
+      id: true,
+      email: true,
+      password: true,
+      username: true,
+      nickname: true,
+      twoFactorEnabled: true,
+    },
   });
 
   if (!user) {
@@ -92,6 +101,46 @@ export const signin = async (email, password, prismaClient) => {
   const isValidPassword = await comparePassword(password, user.password);
   if (!isValidPassword) {
     throw new InvalidCredentialsError();
+  }
+
+  // 2FA가 활성화된 경우
+  if (user.twoFactorEnabled) {
+    // 2FA 검증이 필요하다는 응답 반환 (토큰 발급 안함)
+    throw new TwoFactorRequiredError();
+  }
+
+  // JWT 토큰 생성
+  const tokenPayload = generateTokenPayload(user);
+  const refreshPayload = generateRefreshTokenPayload(user.id);
+
+  const accessToken = jwtService.sign(tokenPayload, { expiresIn: config.jwt.accessExpiresIn });
+  const refreshToken = jwtService.sign(refreshPayload, { expiresIn: config.jwt.refreshExpiresIn });
+
+  return formatTokenResponse(accessToken, refreshToken, user);
+};
+
+// 2FA 검증 후 로그인 완료
+export const completeTwoFactorLogin = async (userId, prismaClient) => {
+  const prisma = prismaClient;
+
+  // 사용자 조회
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      nickname: true,
+      twoFactorEnabled: true,
+    },
+  });
+
+  if (!user) {
+    throw new UserNotFoundError();
+  }
+
+  if (!user.twoFactorEnabled) {
+    throw new Error("Two-factor authentication is not enabled for this user");
   }
 
   // JWT 토큰 생성
@@ -200,7 +249,7 @@ export const updateUserProfile = async (userId, updateData, prismaClient) => {
   //       NOT: { id: userId },
   //     },
   //   });
-
+  //
   //   if (existingUser) {
   //     throw new Error("NICKNAME_ALREADY_EXISTS");
   //   }

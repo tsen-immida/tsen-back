@@ -84,3 +84,34 @@ export class NoChangesProvidedError extends ValidationError {
     super("No changes provided", "NO_CHANGES_PROVIDED");
   }
 }
+
+// 2FA 관련 에러들
+export class TwoFactorNotEnabledError extends ValidationError {
+  constructor() {
+    super("Two-factor authentication is not enabled", "TWO_FACTOR_NOT_ENABLED");
+  }
+}
+
+export class TwoFactorAlreadyEnabledError extends ConflictError {
+  constructor() {
+    super("Two-factor authentication is already enabled", "TWO_FACTOR_ALREADY_ENABLED");
+  }
+}
+
+export class InvalidTwoFactorTokenError extends AuthError {
+  constructor() {
+    super("Invalid two-factor authentication token", "INVALID_TWO_FACTOR_TOKEN");
+  }
+}
+
+export class InvalidBackupCodeError extends AuthError {
+  constructor() {
+    super("Invalid backup code", "INVALID_BACKUP_CODE");
+  }
+}
+
+export class TwoFactorRequiredError extends AuthError {
+  constructor() {
+    super("Two-factor authentication required", "TWO_FACTOR_REQUIRED");
+  }
+}
