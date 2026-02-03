@@ -1,0 +1,123 @@
+// 게임 모듈 요청 스키마 정의
+
+// 게임 룸 생성 요청 스키마
+export const createGameRoomRequestSchema = {
+  body: {
+    type: "object",
+    required: ["maxUser", "isPublic"],
+    properties: {
+      maxUser: {
+        type: "integer",
+        minimum: 2,
+        maximum: 16,
+        description: "Maximum number of users in the room",
+      },
+      isPublic: {
+        type: "boolean",
+        description: "Whether the room is public or private",
+      },
+      password: {
+        type: "string",
+        minLength: 4,
+        maxLength: 20,
+        description: "Room password (required for private rooms)",
+      },
+    },
+  },
+};
+
+// 게임 룸 목록 조회 쿼리 스키마
+export const gameRoomListRequestSchema = {
+  querystring: {
+    type: "object",
+    properties: {
+      page: {
+        type: "integer",
+        minimum: 1,
+        default: 1,
+        description: "Page number for pagination",
+      },
+      limit: {
+        type: "integer",
+        minimum: 1,
+        maximum: 100,
+        default: 10,
+        description: "Number of items per page",
+      },
+      isPublic: {
+        type: "boolean",
+        default: true,
+        description: "Filter by public/private rooms",
+      },
+    },
+  },
+};
+
+// 게임 룸 상세 조회 파라미터 스키마
+export const gameRoomDetailRequestSchema = {
+  params: {
+    type: "object",
+    required: ["roomId"],
+    properties: {
+      roomId: {
+        type: "integer",
+        minimum: 1,
+        description: "Game room ID",
+      },
+    },
+  },
+};
+
+// 게임 룸 참가 요청 스키마
+export const joinGameRoomRequestSchema = {
+  params: {
+    type: "object",
+    required: ["roomId"],
+    properties: {
+      roomId: {
+        type: "integer",
+        minimum: 1,
+        description: "Game room ID to join",
+      },
+    },
+  },
+  body: {
+    type: "object",
+    properties: {
+      password: {
+        type: "string",
+        description: "Room password (required for private rooms)",
+      },
+    },
+  },
+};
+
+// 게임 룸 나가기 파라미터 스키마
+export const leaveGameRoomRequestSchema = {
+  params: {
+    type: "object",
+    required: ["roomId"],
+    properties: {
+      roomId: {
+        type: "integer",
+        minimum: 1,
+        description: "Game room ID to leave",
+      },
+    },
+  },
+};
+
+// 게임 룸 준비 상태 토글 파라미터 스키마
+export const toggleReadyRequestSchema = {
+  params: {
+    type: "object",
+    required: ["roomId"],
+    properties: {
+      roomId: {
+        type: "integer",
+        minimum: 1,
+        description: "Game room ID",
+      },
+    },
+  },
+};

@@ -18,6 +18,18 @@ export class AuthError extends AppError {
   }
 }
 
+export class UnauthorizedError extends AppError {
+  constructor(message = "Unauthorized", code = "UNAUTHORIZED") {
+    super(message, 401, code);
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = "Forbidden", code = "FORBIDDEN") {
+    super(message, 403, code);
+  }
+}
+
 export class ValidationError extends AppError {
   constructor(message, code) {
     super(message, 400, code);
@@ -115,3 +127,6 @@ export class TwoFactorRequiredError extends AuthError {
     super("Two-factor authentication required", "TWO_FACTOR_REQUIRED");
   }
 }
+
+// 게임 관련 에러들을 별도 파일에서 import하여 re-export
+export * from "./gameErrors.js";

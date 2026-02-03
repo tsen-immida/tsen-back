@@ -3,10 +3,10 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
 import database from "./plugins/database.js";
+// import websocket from "./plugins/websocket.js";
 import errorHandler from "./shared/plugins/errorHandler.js";
 import jwtServicePlugin from "./shared/plugins/jwtService.js";
-import healthRoutes from "./routes/health.js";
-import authRoutes from "./routes/auth.js";
+
 import {
   setupGracefulShutdown,
   getServerConfig,
@@ -14,6 +14,8 @@ import {
   createCorsOriginHandler,
   getCorsCredentials,
 } from "./shared/index.js";
+
+import { healthRoutes, authRoutes, gameRoutes } from "./routes/index.js";
 
 // 환경 설정 검증
 const envValidation = validateEnvironment();
@@ -43,11 +45,13 @@ app.register(jwt, {
 
 app.register(jwtServicePlugin);
 app.register(database);
+// app.register(websocket);
 app.register(errorHandler);
 
 // Routes registration
 app.register(healthRoutes, { prefix: "/v1" });
 app.register(authRoutes, { prefix: "/v1/auth" });
+app.register(gameRoutes, { prefix: "/v1/game" });
 
 // Setup graceful shutdown
 setupGracefulShutdown(app);

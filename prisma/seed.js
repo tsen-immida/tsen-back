@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 const CONFIG = {
   TOURNAMENT_SIZES: [2, 4, 8],
   GAME_STATUSES: ["WAITING", "IN_PROGRESS", "FINISHED", "CANCELLED"],
-  ROUND_STATUSES: ["PENDING", "ONGOING", "FINISHED", "ABORTED"],
+  ROUND_STATUSES: ["PENDING", "ONGOING", "FINISHED"],
   FRIEND_STATUSES: ["PENDING", "ACCEPTED", "DECLINED", "BLOCKED"],
   COUNTS: {
     USERS: 25,
@@ -18,10 +18,8 @@ const CONFIG = {
 };
 
 // Utility functions
-const getRandomItem = (array) =>
-  array[faker.number.int({ min: 0, max: array.length - 1 })];
-const getRandomBool = (probability = 0.5) =>
-  faker.datatype.boolean(probability);
+const getRandomItem = array => array[faker.number.int({ min: 0, max: array.length - 1 })];
+const getRandomBool = (probability = 0.5) => faker.datatype.boolean(probability);
 const getRandomInt = (min, max) => faker.number.int({ min, max });
 
 // Generate unique values
@@ -46,17 +44,13 @@ const generators = {
   async *users(count, hashedPassword) {
     const usedEmails = new Set();
     const usedNicknames = new Set();
+    const usedUsernames = new Set();
 
     for (let i = 0; i < count; i++) {
       yield {
-        email: generateUniqueValue(
-          () => faker.internet.email().toLowerCase(),
-          usedEmails,
-        ),
-        nickname: generateUniqueValue(
-          () => faker.internet.username(),
-          usedNicknames,
-        ),
+        email: generateUniqueValue(() => faker.internet.email().toLowerCase(), usedEmails),
+        username: generateUniqueValue(() => faker.internet.username().toLowerCase(), usedUsernames),
+        nickname: generateUniqueValue(() => faker.internet.username(), usedNicknames),
         password: hashedPassword,
       };
     }
@@ -121,15 +115,12 @@ const generators = {
 
   *rounds(gameRooms, players) {
     for (const room of gameRooms) {
-      const roomPlayers = players.filter((p) => p.roomId === room.id);
+      const roomPlayers = players.filter(p => p.roomId === room.id);
       if (roomPlayers.length < 2) continue;
 
       const roundCount = getRandomInt(1, 3);
       for (let depth = roundCount - 1; depth >= 0; depth--) {
-        const playersInDepth = Math.min(
-          Math.pow(2, depth + 1),
-          roomPlayers.length,
-        );
+        const playersInDepth = Math.min(Math.pow(2, depth + 1), roomPlayers.length);
         const roundsInDepth = Math.floor(playersInDepth / 2);
 
         for (let i = 0; i < roundsInDepth; i++) {
@@ -157,18 +148,14 @@ const generators = {
       if (getRandomBool(0.6)) {
         const winner = getRandomBool(0.8) ? getRandomItem(users) : null;
         const startedAt = faker.date.past();
-        const finishedAt = getRandomBool(0.7)
-          ? faker.date.between({ from: startedAt, to: new Date() })
-          : null;
+        const finishedAt = getRandomBool(0.7) ? faker.date.between({ from: startedAt, to: new Date() }) : null;
 
         yield {
           roomId: room.id,
           winnerId: winner?.id || null,
           startedAt,
           finishedAt,
-          duration: finishedAt
-            ? Math.floor((finishedAt - startedAt) / 1000)
-            : null,
+          duration: finishedAt ? Math.floor((finishedAt - startedAt) / 1000) : null,
           totalRounds: getRandomInt(1, 8),
           status: getRandomItem(CONFIG.GAME_STATUSES),
         };
@@ -210,15 +197,7 @@ const generators = {
 const dbOperations = {
   async cleanup() {
     console.log("Cleaning existing data...");
-    const tables = [
-      "round",
-      "gameHistory",
-      "player",
-      "gameRoom",
-      "friend",
-      "userStats",
-      "user",
-    ];
+    const tables = ["round", "gameHistory", "player", "gameRoom", "friend", "userStats", "user"];
     for (const table of tables) {
       await prisma[table].deleteMany();
     }
@@ -281,36 +260,17 @@ async function main() {
     const hashedPassword = await bcrypt.hash("password123", 10);
     console.log("Hashing passwords...");
 
-    const users = await dbOperations.createData(
-      "user",
-      generators.users(CONFIG.COUNTS.USERS, hashedPassword),
-    );
-    const userStats = await dbOperations.createData(
-      "userStats",
-      generators.userStats(users),
-    );
-    const gameRooms = await dbOperations.createData(
-      "gameRoom",
-      generators.gameRooms(users, CONFIG.COUNTS.ROOMS),
-    );
-    const players = await dbOperations.createData(
-      "player",
-      generators.players(gameRooms, users),
-      { skipDuplicates: true },
-    );
-    const rounds = await dbOperations.createData(
-      "round",
-      generators.rounds(gameRooms, players),
-    );
-    const gameHistories = await dbOperations.createData(
-      "gameHistory",
-      generators.gameHistories(gameRooms, users),
-    );
-    const friends = await dbOperations.createData(
-      "friend",
-      generators.friends(users, CONFIG.COUNTS.FRIENDSHIPS),
-      { skipDuplicates: true },
-    );
+    const users = await dbOperations.createData("user", generators.users(CONFIG.COUNTS.USERS, hashedPassword));
+    const userStats = await dbOperations.createData("userStats", generators.userStats(users));
+    const gameRooms = await dbOperations.createData("gameRoom", generators.gameRooms(users, CONFIG.COUNTS.ROOMS));
+    const players = await dbOperations.createData("player", generators.players(gameRooms, users), {
+      skipDuplicates: true,
+    });
+    const rounds = await dbOperations.createData("round", generators.rounds(gameRooms, players));
+    const gameHistories = await dbOperations.createData("gameHistory", generators.gameHistories(gameRooms, users));
+    const friends = await dbOperations.createData("friend", generators.friends(users, CONFIG.COUNTS.FRIENDSHIPS), {
+      skipDuplicates: true,
+    });
 
     dbOperations.printSummary({
       Users: users,
@@ -328,7 +288,7 @@ async function main() {
 }
 
 main()
-  .catch((e) => {
+  .catch(e => {
     console.error("Fatal error during seeding:", e);
     process.exit(1);
   })
