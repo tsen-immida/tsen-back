@@ -38,11 +38,6 @@ services:
         condition: service_healthy
     networks:
       - tsen-network
-    depends_on:
-      mysql:
-        condition: service_healthy
-    networks:
-      - tsen-network
 
 networks:
   tsen-network:

@@ -9,6 +9,9 @@ export const authenticateToken = async (request, reply) => {
       return reply.code(401).send({
         success: false,
         error: "Authorization header is required",
+        code: "MISSING_AUTH_HEADER",
+        message: "Please provide an Authorization header with a valid Bearer token",
+        timestamp: new Date().toISOString(),
       });
     }
 
@@ -17,6 +20,9 @@ export const authenticateToken = async (request, reply) => {
       return reply.code(401).send({
         success: false,
         error: "Access token is required",
+        code: "MISSING_TOKEN",
+        message: "Please provide a valid Bearer token in the Authorization header",
+        timestamp: new Date().toISOString(),
       });
     }
 
@@ -27,6 +33,9 @@ export const authenticateToken = async (request, reply) => {
     return reply.code(401).send({
       success: false,
       error: "Invalid or expired token",
+      code: "INVALID_TOKEN",
+      message: "The provided token is invalid or has expired. Please login again.",
+      timestamp: new Date().toISOString(),
     });
   }
 };
