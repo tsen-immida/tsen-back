@@ -15,9 +15,15 @@ model User {
   id       Int    @id @default(autoincrement())
   email    String @unique
   password String
-  nickname String @unique
+  username  String @unique // 인스타 아이디 같은 거
+  nickname String          // 이름이나 별명 등
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  // 2FA fields
+  twoFactorEnabled Boolean @default(false)
+  twoFactorSecret  String? @db.Text // TOTP secret key (encrypted)
+  backupCodes      String? @db.Text // JSON array of backup codes (encrypted)
 
   // Relations
   players        Player[]
@@ -29,7 +35,7 @@ model User {
   sentFriendRequests     Friend[] @relation("FriendRequester")
   receivedFriendRequests Friend[] @relation("FriendReceiver")
 
-  @@index([nickname]) // For user search by nickname
+  @@index([nickname]) // For user search by username
   @@index([createdAt]) // For ordering users by join date
   @@map("users")
 }
@@ -178,7 +184,6 @@ enum RoundStatus {
   PENDING
   ONGOING
   FINISHED
-  ABORTED
 }
 
 enum GameStatus {

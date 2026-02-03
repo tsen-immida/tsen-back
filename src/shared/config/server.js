@@ -11,6 +11,8 @@ export function getServerConfig() {
     HOST = "0.0.0.0",
     PORT = "3000",
     NODE_ENV = "development",
+    JWT_ACCESS_EXPIRES_IN = "1h",
+    JWT_REFRESH_EXPIRES_IN = "7d",
   } = process.env;
 
   return {
@@ -20,6 +22,10 @@ export function getServerConfig() {
     isDevelopment: NODE_ENV === "development",
     isProduction: NODE_ENV === "production",
     isLocal: NODE_ENV === "local",
+    jwt: {
+      accessExpiresIn: JWT_ACCESS_EXPIRES_IN,
+      refreshExpiresIn: JWT_REFRESH_EXPIRES_IN,
+    },
   };
 }
 
@@ -47,16 +53,10 @@ export function validateEnvironment() {
     } else {
       // CORS_ORIGIN이 올바른 URL 형식인지 검증
       try {
-        corsOrigin.split(",").forEach((origin) => {
+        corsOrigin.split(",").forEach(origin => {
           const trimmed = origin.trim();
-          if (
-            trimmed &&
-            !trimmed.startsWith("http://") &&
-            !trimmed.startsWith("https://")
-          ) {
-            issues.push(
-              `Invalid CORS origin format: ${trimmed}. Must start with http:// or https://`,
-            );
+          if (trimmed && !trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+            issues.push(`Invalid CORS origin format: ${trimmed}. Must start with http:// or https://`);
           }
         });
       } catch (error) {

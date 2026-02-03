@@ -121,3 +121,5 @@ ecosystem.config.js
 # Uncomment if needed:
 # data/
 # backups/
+
+.prettierrc

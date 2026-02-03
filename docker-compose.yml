@@ -21,21 +21,6 @@ services:
       timeout: 5s
       retries: 5
 
-  backend:
-    build: .
-    container_name: tsen-backend
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    environment:
-      DATABASE_URL: "mysql://${MYSQL_USER:-tsen_user}:${MYSQL_PASSWORD:-tsen_password}@mysql:3306/${MYSQL_DATABASE:-tsen_db}"
-      JWT_SECRET: ${JWT_SECRET:-super-secret}
-    depends_on:
-      mysql:
-        condition: service_healthy
-    networks:
-      - tsen-network
-
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:latest
     container_name: tsen-phpmyadmin
@@ -48,6 +33,11 @@ services:
       PMA_USER: ${MYSQL_USER:-tsen_user}
       PMA_PASSWORD: ${MYSQL_PASSWORD:-tsen_password}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - tsen-network
     depends_on:
       mysql:
         condition: service_healthy
