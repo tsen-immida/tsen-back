@@ -12,8 +12,6 @@ import {
   TwoFactorAlreadyEnabledError,
   TwoFactorNotEnabledError,
   InvalidTwoFactorTokenError,
-  InvalidBackupCodeError,
-  TwoFactorRequiredError,
 } from "../../../shared/errors/index.js";
 import { completeTwoFactorLogin } from "./authService.js";
 import { TWO_FACTOR_CONSTANTS, TWO_FACTOR_MESSAGES } from "../../../shared/utils/twoFactorConstants.js";
