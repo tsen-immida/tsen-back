@@ -7,7 +7,7 @@ import swaggerUi from "@fastify/swagger-ui";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import database from "./plugins/database.js";
-// import websocket from "./plugins/websocket.js";
+import websocket from "./plugins/socket.js";
 import errorHandler from "./shared/plugins/errorHandler.js";
 import jwtServicePlugin from "./shared/plugins/jwtService.js";
 
@@ -67,7 +67,7 @@ app.register(swagger, {
       version: "1.0.0",
       contact: {
         name: "TSEN Team",
-        email: "dev@tsen.com",
+        // email: "dev@tsen.com",
       },
     },
     servers: [
@@ -127,7 +127,7 @@ app.register(jwt, {
 
 app.register(jwtServicePlugin);
 app.register(database);
-// app.register(websocket);
+app.register(websocket);
 app.register(errorHandler);
 
 // Routes registration

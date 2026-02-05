@@ -4,7 +4,7 @@ import * as userService from "../service/userService.js";
 export const getGameHistories = async (request, reply) => {
   const { username } = request.params;
 
-  const result = await userService.getGameHistories(username, request.server.prisma);
+  const result = await userService.getGameHistories(username, request.query, request.server.prisma);
 
   return reply.code(200).send(result);
 };
