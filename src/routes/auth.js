@@ -1,6 +1,18 @@
 import { authController, twoFactorController } from "../modules/auth/index.js";
-import { signupSchema, signinSchema, refreshSchema, updateProfileSchema } from "../modules/auth/dto/auth.dto.js";
-import { twoFactorTokenSchema, twoFactorVerifySchema } from "../modules/auth/dto/twoFactor.dto.js";
+import {
+  signupSchema,
+  signinSchema,
+  refreshSchema,
+  updateProfileSchema,
+  getProfileSchema,
+  signoutSchema,
+} from "../modules/auth/dto/auth.dto.js";
+import {
+  twoFactorTokenSchema,
+  twoFactorVerifySchema,
+  twoFactorSetupSchema,
+  regenerateBackupCodesSchema,
+} from "../modules/auth/dto/twoFactor.dto.js";
 import { authenticateToken } from "../middlewares/auth.js";
 
 export default async function authRoutes(fastify, options) {
@@ -12,20 +24,24 @@ export default async function authRoutes(fastify, options) {
   fastify.post("/signin", { schema: signinSchema }, authController.signin);
 
   // 로그아웃: POST /v1/auth/signout
-  fastify.post("/signout", { preHandler: authenticateToken }, authController.signout);
+  fastify.post("/signout", { schema: signoutSchema, preHandler: authenticateToken }, authController.signout);
 
   // 토큰 갱신: POST /v1/auth/refresh
   fastify.post("/refresh", { schema: refreshSchema }, authController.refresh);
 
   // 프로필 조회: GET /v1/auth/profile
-  fastify.get("/profile", { preHandler: authenticateToken }, authController.getProfile);
+  fastify.get("/profile", { schema: getProfileSchema, preHandler: authenticateToken }, authController.getProfile);
 
   // 프로필 수정: PUT /v1/auth/profile
   fastify.put("/profile", { schema: updateProfileSchema, preHandler: authenticateToken }, authController.updateProfile);
 
   // 2FA 라우트들
   // 2FA 설정 시작 (QR 코드 생성): POST /v1/auth/2fa/setup
-  fastify.post("/2fa/setup", { preHandler: authenticateToken }, twoFactorController.setupTwoFactor);
+  fastify.post(
+    "/2fa/setup",
+    { schema: twoFactorSetupSchema, preHandler: authenticateToken },
+    twoFactorController.setupTwoFactor,
+  );
 
   // 2FA 활성화 (토큰 검증): POST /v1/auth/2fa/enable
   fastify.post(
@@ -47,7 +63,7 @@ export default async function authRoutes(fastify, options) {
   // 백업 코드 재생성: POST /v1/auth/2fa/backup-codes
   fastify.post(
     "/2fa/backup-codes",
-    { schema: twoFactorTokenSchema, preHandler: authenticateToken },
+    { schema: regenerateBackupCodesSchema, preHandler: authenticateToken },
     twoFactorController.regenerateBackupCodes,
   );
 }

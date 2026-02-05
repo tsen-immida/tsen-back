@@ -30,6 +30,9 @@ import {
 
 // 게임 룸 생성 스키마 (요청 + 응답 + 에러)
 export const createGameRoomSchema = {
+  description: "게임 룸 생성",
+  tags: ["Game"],
+  security: [{ bearerAuth: [] }],
   ...createGameRoomRequestSchema,
   response: {
     ...createGameRoomResponseSchema,
@@ -39,6 +42,8 @@ export const createGameRoomSchema = {
 
 // 게임 룸 목록 조회 스키마 (요청 + 응답 + 에러)
 export const gameRoomListSchema = {
+  description: "게임 룸 목록 조회",
+  tags: ["Game"],
   ...gameRoomListRequestSchema,
   response: {
     ...gameRoomListResponseSchema,
@@ -48,6 +53,8 @@ export const gameRoomListSchema = {
 
 // 게임 룸 상세 조회 스키마 (요청 + 응답 + 에러)
 export const gameRoomDetailSchema = {
+  description: "게임 룸 상세 조회",
+  tags: ["Game"],
   ...gameRoomDetailRequestSchema,
   response: {
     ...gameRoomDetailResponseSchema,
@@ -57,6 +64,9 @@ export const gameRoomDetailSchema = {
 
 // 게임 룸 참가 스키마 (요청 + 응답 + 에러)
 export const joinGameRoomSchema = {
+  description: "게임 룸 참가",
+  tags: ["Game"],
+  security: [{ bearerAuth: [] }],
   ...joinGameRoomRequestSchema,
   response: {
     ...joinGameRoomResponseSchema,
@@ -66,6 +76,9 @@ export const joinGameRoomSchema = {
 
 // 게임 룸 나가기 스키마 (요청 + 응답 + 에러)
 export const leaveGameRoomSchema = {
+  description: "게임 룸 나가기",
+  tags: ["Game"],
+  security: [{ bearerAuth: [] }],
   ...leaveGameRoomRequestSchema,
   response: {
     ...leaveGameRoomResponseSchema,
@@ -75,6 +88,9 @@ export const leaveGameRoomSchema = {
 
 // 게임 룸 준비 상태 토글 스키마 (요청 + 응답 + 에러)
 export const toggleReadySchema = {
+  description: "게임 준비 상태 토글",
+  tags: ["Game"],
+  security: [{ bearerAuth: [] }],
   ...toggleReadyRequestSchema,
   response: {
     ...toggleReadyResponseSchema,
