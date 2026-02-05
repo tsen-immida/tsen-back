@@ -1,9 +1,8 @@
 import { UserNotFoundError } from "../../../shared/errors/index.js";
 
 // 사용자의 게임 히스토리 리스트 조회
-export const getGameHistories = async (username, options, prismaClient) => {
+export const getGameHistories = async (username, prismaClient) => {
   const prisma = prismaClient;
-  const { page, limit } = options;
 
   // 사용자 존재 여부 확인
   const user = await prisma.user.findUnique({
@@ -13,9 +12,6 @@ export const getGameHistories = async (username, options, prismaClient) => {
   if (!user) {
     throw new UserNotFoundError(`User with username '${username}' not found`);
   }
-
-  // 페이지네이션 계산
-  const skip = (page - 1) * limit;
 
   // 사용자가 참여한 라운드(매치) 조회 - 1대1 매치 기준
   const [matchHistories, totalCount] = await Promise.all([

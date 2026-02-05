@@ -1,3 +1,5 @@
+import { commonErrorResponses, createErrorResponse } from "../../../shared/dto/error.dto.js";
+
 // 2FA 토큰 검증 스키마
 export const twoFactorTokenSchema = {
   description: "2FA 토큰 검증",

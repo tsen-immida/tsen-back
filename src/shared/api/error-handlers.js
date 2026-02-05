@@ -8,16 +8,16 @@
  */
 export function setupGracefulShutdown(app) {
   // SIGINT 핸들러 (Ctrl+C)
-  process.on("SIGINT", async () => {
-    app.log.info("Received SIGINT, shutting down gracefully...");
-    try {
-      await app.close();
-      process.exit(0);
-    } catch (err) {
-      app.log.error("Error during shutdown:", err);
-      process.exit(1);
-    }
-  });
+  // process.on("SIGINT", async () => {
+  //   app.log.info("Received SIGINT, shutting down gracefully...");
+  //   try {
+  //     await app.close();
+  //     process.exit(0);
+  //   } catch (err) {
+  //     app.log.error("Error during shutdown:", err);
+  //     process.exit(1);
+  //   }
+  // });
 
   // SIGTERM 핸들러
   process.on("SIGTERM", async () => {

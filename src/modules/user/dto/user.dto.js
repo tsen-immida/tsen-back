@@ -1,3 +1,5 @@
+import { commonErrorResponses } from "../../../shared/dto/error.dto.js";
+
 // 게임 히스토리 리스트 조회 요청 DTO
 export const getGameHistoriesRequestSchema = {
   description: "사용자의 게임 히스토리 리스트 조회",
@@ -110,26 +112,8 @@ export const getGameHistoriesRequestSchema = {
         },
       },
     },
-    400: {
-      description: "잘못된 요청",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-        timestamp: { type: "string", format: "date-time" },
-      },
-    },
-    404: {
-      description: "사용자를 찾을 수 없음",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-        timestamp: { type: "string", format: "date-time" },
-      },
-    },
+    400: commonErrorResponses[400],
+    404: commonErrorResponses[404],
   },
 };
 
@@ -184,25 +168,7 @@ export const getUserStatsRequestSchema = {
         },
       },
     },
-    401: {
-      description: "인증되지 않음",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-        timestamp: { type: "string", format: "date-time" },
-      },
-    },
-    404: {
-      description: "사용자를 찾을 수 없음",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-        timestamp: { type: "string", format: "date-time" },
-      },
-    },
+    401: commonErrorResponses[401],
+    404: commonErrorResponses[404],
   },
 };

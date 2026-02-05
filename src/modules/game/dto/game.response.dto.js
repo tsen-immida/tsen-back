@@ -114,7 +114,6 @@ export const gameRoomListResponseSchema = {
             type: "array",
             items: gameRoomWithPlayersSchema,
           },
-          pagination: paginationSchema,
         },
       },
     },
