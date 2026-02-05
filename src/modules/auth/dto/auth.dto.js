@@ -1,3 +1,5 @@
+import { commonErrorResponses, validationErrorResponse, createErrorResponse } from "../../../shared/dto/error.dto.js";
+
 // 회원가입 요청 스키마
 export const signupSchema = {
   description: "사용자 회원가입",
@@ -61,25 +63,8 @@ export const signupSchema = {
         },
       },
     },
-    400: {
-      description: "잘못된 요청 (유효성 검사 실패)",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-        details: { type: "array" },
-      },
-    },
-    409: {
-      description: "이미 존재하는 사용자",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-      },
-    },
+    400: validationErrorResponse,
+    409: createErrorResponse(409, "이미 존재하는 사용자", "USER_ALREADY_EXISTS", "User already exists"),
   },
 };
 
@@ -131,24 +116,8 @@ export const signinSchema = {
         },
       },
     },
-    401: {
-      description: "인증 실패",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-      },
-    },
-    400: {
-      description: "잘못된 요청",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-      },
-    },
+    401: createErrorResponse(401, "인증 실패", "INVALID_CREDENTIALS", "Invalid email or password"),
+    400: commonErrorResponses[400],
   },
 };
 
@@ -175,6 +144,15 @@ export const refreshSchema = {
         data: {
           type: "object",
           properties: {
+            user: {
+              type: "object",
+              properties: {
+                id: { type: "integer" },
+                email: { type: "string" },
+                username: { type: "string" },
+                nickname: { type: "string" },
+              },
+            },
             tokens: {
               type: "object",
               properties: {
@@ -186,15 +164,12 @@ export const refreshSchema = {
         },
       },
     },
-    401: {
-      description: "유효하지 않은 리프레시 토큰",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-      },
-    },
+    401: createErrorResponse(
+      401,
+      "유효하지 않은 리프레시 토큰",
+      "INVALID_REFRESH_TOKEN",
+      "Invalid or expired refresh token",
+    ),
   },
 };
 
@@ -244,24 +219,8 @@ export const updateProfileSchema = {
         },
       },
     },
-    401: {
-      description: "인증되지 않음",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-      },
-    },
-    400: {
-      description: "잘못된 요청",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-      },
-    },
+    401: commonErrorResponses[401],
+    400: commonErrorResponses[400],
   },
 };
 
@@ -295,15 +254,7 @@ export const getProfileSchema = {
         },
       },
     },
-    401: {
-      description: "인증되지 않음",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-      },
-    },
+    401: commonErrorResponses[401],
   },
 };
 
@@ -326,14 +277,6 @@ export const signoutSchema = {
         },
       },
     },
-    401: {
-      description: "인증되지 않음",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        error: { type: "string" },
-        code: { type: "string" },
-      },
-    },
+    401: commonErrorResponses[401],
   },
 };

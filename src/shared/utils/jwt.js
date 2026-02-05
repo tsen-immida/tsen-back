@@ -48,15 +48,15 @@ export const formatTokenResponse = (accessToken, refreshToken, user) => {
   return {
     success: true,
     data: {
-      accessToken,
-      refreshToken,
-      tokenType: "Bearer",
-      expiresIn: parseExpiresIn(config.jwt.accessExpiresIn),
       user: {
         id: user.id,
         email: user.email,
         username: user.username,
         nickname: user.nickname,
+      },
+      tokens: {
+        accessToken,
+        refreshToken,
       },
     },
   };

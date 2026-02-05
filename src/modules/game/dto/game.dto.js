@@ -20,12 +20,12 @@ import {
 } from "./game.response.dto.js";
 
 import {
-  createGameRoomErrorSchema,
-  gameRoomListErrorSchema,
-  gameRoomDetailErrorSchema,
-  joinGameRoomErrorSchema,
-  leaveGameRoomErrorSchema,
-  toggleReadyErrorSchema,
+  createGameRoomErrorResponses,
+  gameRoomListErrorResponses,
+  gameRoomDetailErrorResponses,
+  joinGameRoomErrorResponses,
+  leaveGameRoomErrorResponses,
+  toggleReadyErrorResponses,
 } from "./game.error.dto.js";
 
 // 게임 룸 생성 스키마 (요청 + 응답 + 에러)
@@ -36,7 +36,7 @@ export const createGameRoomSchema = {
   ...createGameRoomRequestSchema,
   response: {
     ...createGameRoomResponseSchema,
-    ...createGameRoomErrorSchema,
+    ...createGameRoomErrorResponses,
   },
 };
 
@@ -47,7 +47,7 @@ export const gameRoomListSchema = {
   ...gameRoomListRequestSchema,
   response: {
     ...gameRoomListResponseSchema,
-    ...gameRoomListErrorSchema,
+    ...gameRoomListErrorResponses,
   },
 };
 
@@ -58,7 +58,7 @@ export const gameRoomDetailSchema = {
   ...gameRoomDetailRequestSchema,
   response: {
     ...gameRoomDetailResponseSchema,
-    ...gameRoomDetailErrorSchema,
+    ...gameRoomDetailErrorResponses,
   },
 };
 
@@ -70,7 +70,7 @@ export const joinGameRoomSchema = {
   ...joinGameRoomRequestSchema,
   response: {
     ...joinGameRoomResponseSchema,
-    ...joinGameRoomErrorSchema,
+    ...joinGameRoomErrorResponses,
   },
 };
 
@@ -82,7 +82,7 @@ export const leaveGameRoomSchema = {
   ...leaveGameRoomRequestSchema,
   response: {
     ...leaveGameRoomResponseSchema,
-    ...leaveGameRoomErrorSchema,
+    ...leaveGameRoomErrorResponses,
   },
 };
 
@@ -94,7 +94,7 @@ export const toggleReadySchema = {
   ...toggleReadyRequestSchema,
   response: {
     ...toggleReadyResponseSchema,
-    ...toggleReadyErrorSchema,
+    ...toggleReadyErrorResponses,
   },
 };
 
@@ -117,10 +117,10 @@ export {
   toggleReadyResponseSchema,
 
   // Error schemas
-  createGameRoomErrorSchema,
-  gameRoomListErrorSchema,
-  gameRoomDetailErrorSchema,
-  joinGameRoomErrorSchema,
-  leaveGameRoomErrorSchema,
-  toggleReadyErrorSchema,
+  createGameRoomErrorResponses,
+  gameRoomListErrorResponses,
+  gameRoomDetailErrorResponses,
+  joinGameRoomErrorResponses,
+  leaveGameRoomErrorResponses,
+  toggleReadyErrorResponses,
 };
