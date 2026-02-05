@@ -1,4 +1,7 @@
-import * as gameService from "../service/gameService.js";
+import * as roomService from "../service/roomService.js";
+import * as playerService from "../service/playerService.js";
+import * as tournamentService from "../service/tournamentService.js";
+import { getWebSocketEventService } from "../service/websocketEventService.js";
 
 /**
  * 게임 룸 생성
@@ -6,15 +9,17 @@ import * as gameService from "../service/gameService.js";
 export const createGameRoom = async (request, reply) => {
   try {
     const userId = request.user.userId;
-    const result = await gameService.createGameRoom(userId, request.body, request.server.prisma);
+    const result = await roomService.createGameRoom(userId, request.body, request.server.prisma);
 
     // WebSocket으로 새 룸 생성 알림
-    if (request.server.websocketServer) {
-      request.server.websocketServer.broadcast("room:created", result.data.room);
+    const wsService = getWebSocketEventService(request);
+    if (wsService) {
+      wsService.notifyRoomCreated(result.data.room, request.log.error);
     }
 
     return reply.code(201).send(result);
   } catch (error) {
+    request.log.error(`Failed to create game room: ${error.message}`);
     throw error; // Fastify 에러 핸들러로 전파
   }
 };
@@ -24,7 +29,7 @@ export const createGameRoom = async (request, reply) => {
  */
 export const getGameRoomList = async (request, reply) => {
   try {
-    const result = await gameService.getGameRoomList(request.query, request.server.prisma);
+    const result = await roomService.getGameRoomList(request.query, request.server.prisma);
     return reply.code(200).send(result);
   } catch (error) {
     throw error; // Fastify 에러 핸들러로 전파
@@ -37,7 +42,7 @@ export const getGameRoomList = async (request, reply) => {
 export const getGameRoomDetail = async (request, reply) => {
   try {
     const { roomId } = request.params;
-    const result = await gameService.getGameRoomDetail(parseInt(roomId), request.server.prisma);
+    const result = await roomService.getGameRoomDetail(parseInt(roomId), request.server.prisma);
     return reply.code(200).send(result);
   } catch (error) {
     throw error; // Fastify 에러 핸들러로 전파
@@ -51,20 +56,37 @@ export const joinGameRoom = async (request, reply) => {
   try {
     const userId = request.user.userId;
     const { roomId } = request.params;
-    const result = await gameService.joinGameRoom(userId, parseInt(roomId), request.body, request.server.prisma);
+    const roomIdNum = parseInt(roomId);
 
-    // WebSocket으로 플레이어 참가 알림
-    if (request.server.websocketServer) {
-      const roomDetail = await gameService.getGameRoomDetail(parseInt(roomId), request.server.prisma);
-      request.server.websocketServer.broadcastToRoom(parseInt(roomId), "room:player_joined", {
-        roomId: parseInt(roomId),
-        userId,
-        room: roomDetail.data.room,
+    if (!roomIdNum || isNaN(roomIdNum)) {
+      return reply.code(400).send({
+        success: false,
+        message: "Invalid room ID",
       });
     }
 
-    return reply.code(200).send(result);
+    const result = await playerService.joinGameRoom(userId, roomIdNum, request.body, request.server.prisma);
+
+    // API 응답을 먼저 전송
+    const response = reply.code(200).send(result);
+
+    // WebSocket으로 플레이어 참가 알림 (API 응답 후에 실행하여 순서 보장)
+    const wsService = getWebSocketEventService(request);
+    if (wsService) {
+      setTimeout(async () => {
+        try {
+          // 업데이트된 룸 정보를 가져와서 중복 쿼리 방지
+          const roomDetail = await roomService.getGameRoomDetail(roomIdNum, request.server.prisma);
+          wsService.notifyPlayerJoined(roomIdNum, userId, roomDetail.data.room, request.log.error);
+        } catch (wsError) {
+          request.log.error("WebSocket broadcast failed:", wsError);
+        }
+      }, 100);
+    }
+
+    return response;
   } catch (error) {
+    request.log.error(`Failed to join game room ${request.params.roomId}: ${error.message}`);
     throw error; // Fastify 에러 핸들러로 전파
   }
 };
@@ -76,23 +98,20 @@ export const leaveGameRoom = async (request, reply) => {
   try {
     const userId = request.user.userId;
     const { roomId } = request.params;
-    const result = await gameService.leaveGameRoom(userId, parseInt(roomId), request.server.prisma);
+    const result = await playerService.leaveGameRoom(userId, parseInt(roomId), request.server.prisma);
 
     // WebSocket으로 플레이어 나감 알림
-    if (request.server.websocketServer) {
-      try {
-        const roomDetail = await gameService.getGameRoomDetail(parseInt(roomId), request.server.prisma);
-        request.server.websocketServer.broadcastToRoom(parseInt(roomId), "room:player_left", {
-          roomId: parseInt(roomId),
-          userId,
-          room: roomDetail.data.room,
-        });
-      } catch (error) {
-        // 룸이 삭제된 경우 (호스트가 마지막으로 나간 경우)
-        request.server.websocketServer.broadcast("room:deleted", {
-          roomId: parseInt(roomId),
-        });
-      }
+    const wsService = getWebSocketEventService(request);
+    if (wsService) {
+      setTimeout(async () => {
+        try {
+          const roomDetail = await roomService.getGameRoomDetail(parseInt(roomId), request.server.prisma);
+          wsService.notifyPlayerLeft(parseInt(roomId), userId, roomDetail.data.room, request.log.error);
+        } catch (roomError) {
+          // 룸이 삭제된 경우 (호스트가 마지막으로 나간 경우)
+          wsService.notifyRoomDeleted(parseInt(roomId), request.log.error);
+        }
+      }, 100);
     }
 
     return reply.code(200).send(result);
@@ -108,21 +127,91 @@ export const toggleReady = async (request, reply) => {
   try {
     const userId = request.user.userId;
     const { roomId } = request.params;
-    const result = await gameService.toggleReady(userId, parseInt(roomId), request.server.prisma);
+    const result = await playerService.toggleReady(userId, parseInt(roomId), request.server.prisma);
 
-    // WebSocket으로 준비 상태 변경 알림
-    if (request.server.websocketServer) {
-      const roomDetail = await gameService.getGameRoomDetail(parseInt(roomId), request.server.prisma);
-      request.server.websocketServer.broadcastToRoom(parseInt(roomId), "room:ready_changed", {
-        roomId: parseInt(roomId),
-        userId,
-        isReady: result.data.isReady,
-        room: roomDetail.data.room,
-      });
+    // WebSocket으로 준비 상태 변경 알림 (비동기로 처리하되 응답은 즉시)
+    const wsService = getWebSocketEventService(request);
+    if (wsService) {
+      setTimeout(async () => {
+        try {
+          const roomDetail = await roomService.getGameRoomDetail(parseInt(roomId), request.server.prisma);
+
+          wsService.notifyReadyChanged(
+            parseInt(roomId),
+            userId,
+            result.data.isReady,
+            roomDetail.data.room,
+            request.log.error,
+          );
+
+          // 게임 시작 가능 여부 확인
+          const gameStartCheck = await tournamentService.checkGameStartReady(parseInt(roomId), request.server.prisma);
+          if (gameStartCheck.data.canStart) {
+            // 모든 플레이어가 준비되었을 때 게임 시작 가능 알림
+            wsService.notifyGameReadyToStart(parseInt(roomId), gameStartCheck.data, request.log.error);
+          }
+        } catch (wsError) {
+          request.log.error("WebSocket broadcast failed:", wsError);
+        }
+      }, 100); // 100ms 지연으로 API 응답 완료 후 전송 보장
     }
 
     return reply.code(200).send(result);
   } catch (error) {
+    throw error; // Fastify 에러 핸들러로 전파
+  }
+};
+
+/**
+ * 게임 시작 가능 여부 확인
+ */
+export const checkGameStart = async (request, reply) => {
+  try {
+    const { roomId } = request.params;
+    const result = await tournamentService.checkGameStartReady(parseInt(roomId), request.server.prisma);
+
+    return reply.code(200).send(result);
+  } catch (error) {
+    throw error; // Fastify 에러 핸들러로 전파
+  }
+};
+
+/**
+ * 토너먼트 시작
+ */
+export const startTournament = async (request, reply) => {
+  try {
+    const userId = request.user.userId;
+    const { roomId } = request.params;
+    const roomIdNum = parseInt(roomId);
+
+    if (!roomIdNum || isNaN(roomIdNum)) {
+      return reply.code(400).send({
+        success: false,
+        message: "Invalid room ID",
+      });
+    }
+
+    const result = await tournamentService.startTournament(userId, roomIdNum, request.server.prisma);
+
+    // API 응답을 먼저 전송
+    const response = reply.code(200).send(result);
+
+    // WebSocket으로 토너먼트 시작 알림
+    const wsService = getWebSocketEventService(request);
+    if (wsService) {
+      setTimeout(async () => {
+        try {
+          wsService.notifyTournamentStarted(roomIdNum, result.data.tournament, result.data.room, request.log.error);
+        } catch (wsError) {
+          request.log.error("WebSocket broadcast failed:", wsError);
+        }
+      }, 100);
+    }
+
+    return response;
+  } catch (error) {
+    request.log.error(`Failed to start tournament for room ${request.params.roomId}: ${error.message}`);
     throw error; // Fastify 에러 핸들러로 전파
   }
 };

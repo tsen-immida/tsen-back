@@ -161,3 +161,97 @@ export const toggleReadyResponseSchema = {
     },
   },
 };
+
+// 토너먼트 매치 스키마
+const tournamentMatchSchema = {
+  type: "object",
+  properties: {
+    matchId: { type: "integer" },
+    round: { type: "integer" },
+    player1: {
+      type: "object",
+      properties: {
+        userId: { type: "integer" },
+        nickname: { type: "string" },
+        username: { type: "string" },
+      },
+    },
+    player2: {
+      type: ["object", "null"],
+      properties: {
+        userId: { type: "integer" },
+        nickname: { type: "string" },
+        username: { type: "string" },
+      },
+    },
+    status: { type: "string", enum: ["pending", "bye", "completed"] },
+  },
+};
+
+// 게임 시작 가능 여부 확인 응답 스키마
+export const checkGameStartResponseSchema = {
+  200: {
+    type: "object",
+    properties: {
+      success: { type: "boolean" },
+      data: {
+        type: "object",
+        properties: {
+          canStart: { type: "boolean" },
+          totalPlayers: { type: "integer" },
+          readyPlayers: { type: "integer" },
+          players: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                userId: { type: "integer" },
+                roomId: { type: "integer" },
+                isReady: { type: "boolean" },
+                joinedAt: { type: "string" },
+                user: userInfoSchema,
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+// 토너먼트 시작 응답 스키마
+export const startTournamentResponseSchema = {
+  200: {
+    type: "object",
+    properties: {
+      success: { type: "boolean" },
+      data: {
+        type: "object",
+        properties: {
+          room: gameRoomFullDetailSchema,
+          tournament: {
+            type: "object",
+            properties: {
+              shuffledPlayers: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    userId: { type: "integer" },
+                    nickname: { type: "string" },
+                    username: { type: "string" },
+                  },
+                },
+              },
+              matches: {
+                type: "array",
+                items: tournamentMatchSchema,
+              },
+              startedAt: { type: "string", format: "date-time" },
+            },
+          },
+        },
+      },
+    },
+  },
+};

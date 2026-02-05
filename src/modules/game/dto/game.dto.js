@@ -8,6 +8,8 @@ import {
   joinGameRoomRequestSchema,
   leaveGameRoomRequestSchema,
   toggleReadyRequestSchema,
+  checkGameStartRequestSchema,
+  startTournamentRequestSchema,
 } from "./game.request.dto.js";
 
 import {
@@ -17,6 +19,8 @@ import {
   joinGameRoomResponseSchema,
   leaveGameRoomResponseSchema,
   toggleReadyResponseSchema,
+  checkGameStartResponseSchema,
+  startTournamentResponseSchema,
 } from "./game.response.dto.js";
 
 import {
@@ -26,6 +30,8 @@ import {
   joinGameRoomErrorResponses,
   leaveGameRoomErrorResponses,
   toggleReadyErrorResponses,
+  checkGameStartErrorResponses,
+  startTournamentErrorResponses,
 } from "./game.error.dto.js";
 
 // 게임 룸 생성 스키마 (요청 + 응답 + 에러)
@@ -98,6 +104,30 @@ export const toggleReadySchema = {
   },
 };
 
+// 게임 시작 가능 여부 확인 스키마
+export const checkGameStartSchema = {
+  description: "게임 시작 가능 여부 확인",
+  tags: ["Game"],
+  security: [{ bearerAuth: [] }],
+  ...checkGameStartRequestSchema,
+  response: {
+    ...checkGameStartResponseSchema,
+    ...checkGameStartErrorResponses,
+  },
+};
+
+// 토너먼트 시작 스키마
+export const startTournamentSchema = {
+  description: "토너먼트 시작",
+  tags: ["Game"],
+  security: [{ bearerAuth: [] }],
+  ...startTournamentRequestSchema,
+  response: {
+    ...startTournamentResponseSchema,
+    ...startTournamentErrorResponses,
+  },
+};
+
 // 스키마 export (옵션)
 export {
   // Request schemas
@@ -107,6 +137,8 @@ export {
   joinGameRoomRequestSchema,
   leaveGameRoomRequestSchema,
   toggleReadyRequestSchema,
+  checkGameStartRequestSchema,
+  startTournamentRequestSchema,
 
   // Response schemas
   createGameRoomResponseSchema,
@@ -115,6 +147,8 @@ export {
   joinGameRoomResponseSchema,
   leaveGameRoomResponseSchema,
   toggleReadyResponseSchema,
+  checkGameStartResponseSchema,
+  startTournamentResponseSchema,
 
   // Error schemas
   createGameRoomErrorResponses,
@@ -123,4 +157,6 @@ export {
   joinGameRoomErrorResponses,
   leaveGameRoomErrorResponses,
   toggleReadyErrorResponses,
+  checkGameStartErrorResponses,
+  startTournamentErrorResponses,
 };
