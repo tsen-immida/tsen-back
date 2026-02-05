@@ -211,6 +211,7 @@ export const verifyTwoFactor = async (userId, token, prismaClient) => {
   }
 
   let isValid = false;
+  let usedBackupCode = false;
 
   if (isValidTotpToken(token)) {
     const secret = decryptSecret(user.twoFactorSecret);
@@ -221,6 +222,7 @@ export const verifyTwoFactor = async (userId, token, prismaClient) => {
     const backupCodes = JSON.parse(decryptSecret(user.backupCodes));
     const result = verifyBackupCode(token, backupCodes);
     isValid = result.isValid;
+    usedBackupCode = result.isValid;
 
     if (isValid) {
       const encryptedRemainingCodes = encryptSecret(JSON.stringify(result.remainingCodes));
@@ -235,12 +237,15 @@ export const verifyTwoFactor = async (userId, token, prismaClient) => {
     throw new InvalidTwoFactorTokenError();
   }
 
-  const result = await completeTwoFactorLogin(user);
+  const result = await completeTwoFactorLogin(user.id, prisma);
 
   return {
     success: true,
-    message: TWO_FACTOR_MESSAGES.LOGIN_SUCCESS,
-    data: result,
+    data: {
+      ...result,
+      verified: true,
+      usedBackupCode,
+    },
   };
 };
 
