@@ -5,13 +5,7 @@ import {
   RoomIsClosedError,
   WrongPasswordError,
   UserAlreadyInRoomError,
-  AlreadyInAnotherRoomError,
   PlayerNotInRoomError,
-  NotRoomHostError,
-  CannotLeaveAsHostError,
-  HostCannotReadyError,
-  GameInProgressError,
-  MaxRoomsExceededError,
 } from "../../../shared/errors/index.js";
 
 /**

@@ -3,10 +3,9 @@ import { AppError, NotFoundError, ValidationError, UnauthorizedError, ForbiddenE
 import {
   RoomNotFoundError,
   RoomIsFullError,
-  RoomAlreadyJoinedError,
-  RoomNotJoinedError,
+  RoomIsClosedError,
   WrongPasswordError,
-  RoomClosedError,
+  UserAlreadyInRoomError,
   PlayerNotInRoomError,
 } from "../errors/gameErrors.js";
 
@@ -69,14 +68,7 @@ async function errorHandler(fastify) {
       return;
     }
 
-    if (
-      error instanceof RoomAlreadyJoinedError ||
-      error instanceof RoomNotJoinedError ||
-      error instanceof RoomClosedError
-    ) {
-      sendErrorResponse(reply, 400, error.message, error.code || "BAD_REQUEST");
-      return;
-    }
+    // 기타 게임 룸 에러들은 AppError로 처리됨
 
     // 커스텀 에러인 경우
     if (error instanceof AppError) {
