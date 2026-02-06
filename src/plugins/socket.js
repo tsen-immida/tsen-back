@@ -162,7 +162,11 @@ async function websocketPlugin(fastify) {
               }
 
               // JWT 토큰 직접 검증 (WebSocket용 - jsonwebtoken 라이브러리 사용)
-              const jwtSecret = process.env.JWT_SECRET || "your-secret-key-change-this-in-production";
+              const jwtSecret = process.env.JWT_SECRET;
+              if (!jwtSecret) {
+                fastify.log.error("JWT_SECRET environment variable is not set; refusing to verify JWT");
+                throw new Error("Internal server configuration error");
+              }
               const decoded = jwt.verify(token, jwtSecret);
 
               if (!decoded || !decoded.userId) {
