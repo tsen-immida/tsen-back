@@ -150,7 +150,19 @@ export const completeTwoFactorLogin = async (userId, prismaClient) => {
   const accessToken = jwtService.sign(tokenPayload, { expiresIn: config.jwt.accessExpiresIn });
   const refreshToken = jwtService.sign(refreshPayload, { expiresIn: config.jwt.refreshExpiresIn });
 
-  return formatTokenResponse(accessToken, refreshToken, user);
+  return {
+    expiresIn: 3600,
+    user: {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      nickname: user.nickname,
+    },
+    tokens: {
+      accessToken,
+      refreshToken,
+    },
+  };
 };
 
 // 토큰 갱신

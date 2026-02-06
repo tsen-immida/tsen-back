@@ -54,7 +54,10 @@ const app = Fastify({
 app.register(cors, {
   origin: createCorsOriginHandler(process.env.NODE_ENV, process.env.CORS_ORIGIN),
   credentials: getCorsCredentials(process.env.NODE_ENV, process.env.CORS_CREDENTIALS),
-  methods: ["GET", "PUT", "POST", "DELETE", "OPTIONS"],
+  methods: ["GET", "PUT", "POST", "DELETE", "OPTIONS", "PATCH"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"],
+  preflightContinue: false,
+  optionsSuccessStatus: 204,
 });
 
 // Register Swagger plugin (before other plugins)
@@ -72,11 +75,11 @@ app.register(swagger, {
     },
     servers: [
       {
-        url: `${httpsOptions ? "https" : "http"}://10.143.2.103:${process.env.PORT || 3000}`,
+        url: `${httpsOptions ? "https" : "http"}://10.143.2.103:${process.env.PORT}`,
         description: httpsOptions ? "HTTPS Development server" : "HTTP Development server",
       },
       {
-        url: `${httpsOptions ? "https" : "http"}://localhost:${process.env.PORT || 3000}`,
+        url: `${httpsOptions ? "https" : "http"}://localhost:${process.env.PORT}`,
         description: httpsOptions ? "HTTPS Local server" : "HTTP Local server",
       },
     ],
@@ -101,20 +104,45 @@ app.register(swagger, {
 app.register(swaggerUi, {
   routePrefix: "/docs",
   uiConfig: {
-    docExpansion: "full",
+    docExpansion: "list",
     deepLinking: false,
+    displayOperationId: false,
+    defaultModelsExpandDepth: 1,
+    defaultModelExpandDepth: 1,
+    defaultModelRendering: "example",
+    displayRequestDuration: true,
+    tryItOutEnabled: true,
+    requestInterceptor: request => {
+      // HTTPS 요청을 위한 설정
+      request.loadSpec = true;
+      return request;
+    },
   },
   uiHooks: {
     onRequest: function (request, reply, next) {
+      // CORS 헤더 추가
+      reply.header("Access-Control-Allow-Origin", "*");
+      reply.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+      reply.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
       next();
     },
     preHandler: function (request, reply, next) {
       next();
     },
   },
-  staticCSP: true,
-  transformStaticCSP: header => header,
+  staticCSP: false, // CSP 비활성화로 더 유연하게
   transformSpecification: (swaggerObject, request, reply) => {
+    // 동적으로 서버 URL 설정
+    swaggerObject.servers = [
+      {
+        url: `${httpsOptions ? "https" : "http"}://localhost:${process.env.PORT}`,
+        description: "Local Development Server",
+      },
+      {
+        url: `${httpsOptions ? "https" : "http"}://10.143.2.103:${process.env.PORT}`,
+        description: "External Development Server",
+      },
+    ];
     return swaggerObject;
   },
   transformSpecificationClone: true,

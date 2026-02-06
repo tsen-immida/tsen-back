@@ -6,6 +6,8 @@ import {
   joinGameRoomSchema,
   leaveGameRoomSchema,
   toggleReadySchema,
+  checkGameStartSchema,
+  startTournamentSchema,
 } from "../modules/game/dto/game.dto.js";
 import { authenticateToken } from "../middlewares/auth.js";
 
@@ -42,5 +44,19 @@ export default async function gameRoutes(fastify, options) {
     "/rooms/:roomId/ready",
     { schema: toggleReadySchema, preHandler: authenticateToken },
     gameController.toggleReady,
+  );
+
+  // 게임 시작 가능 여부 확인: GET /v1/game/rooms/:roomId/start-check
+  fastify.get(
+    "/rooms/:roomId/start-check",
+    { schema: checkGameStartSchema, preHandler: authenticateToken },
+    gameController.checkGameStart,
+  );
+
+  // 토너먼트 시작: POST /v1/game/rooms/:roomId/start
+  fastify.post(
+    "/rooms/:roomId/start",
+    { schema: startTournamentSchema, preHandler: authenticateToken },
+    gameController.startTournament,
   );
 }

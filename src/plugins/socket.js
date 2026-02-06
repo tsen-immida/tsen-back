@@ -1,5 +1,6 @@
 import fastifyPlugin from "fastify-plugin";
 import fastifyWebSocket from "@fastify/websocket";
+import jwt from "jsonwebtoken";
 
 /**
  * WebSocket 서버 플러그인
@@ -150,13 +151,28 @@ async function websocketPlugin(fastify) {
         switch (data.type) {
           case "auth:authenticate":
             try {
-              const token = data.token;
+              let token = data.token;
               if (!token) {
                 throw new Error("Token is required");
               }
 
-              // JWT 토큰 검증
-              const decoded = await req.jwtVerify({ token });
+              // Bearer 접두사 제거
+              if (token.startsWith("Bearer ")) {
+                token = token.substring(7);
+              }
+
+              // JWT 토큰 직접 검증 (WebSocket용 - jsonwebtoken 라이브러리 사용)
+              const jwtSecret = process.env.JWT_SECRET;
+              if (!jwtSecret) {
+                fastify.log.error("JWT_SECRET environment variable is not set; refusing to verify JWT");
+                throw new Error("Internal server configuration error");
+              }
+              const decoded = jwt.verify(token, jwtSecret);
+
+              if (!decoded || !decoded.userId) {
+                throw new Error("Invalid token structure");
+              }
+
               userId = decoded.userId;
               isAuthenticated = true;
 
@@ -256,9 +272,13 @@ async function websocketPlugin(fastify) {
     });
   });
 
-  // WebSocket 서버 인스턴스를 fastify 인스턴스에 추가 (decorator가 이미 존재하지 않을 때만)
-  if (!fastify.hasDecorator("websocketServer")) {
-    fastify.decorate("websocketServer", {
+  // WebSocket 서버 인스턴스를 fastify 인스턴스에 추가
+  const decoratorName = "websocketServer";
+
+  if (!fastify.hasDecorator(decoratorName)) {
+    console.log("Registering websocketServer decorator...");
+
+    fastify.decorate(decoratorName, {
       broadcastToRoom,
       broadcast,
       sendToUser,
@@ -267,6 +287,23 @@ async function websocketPlugin(fastify) {
       getConnectedClients: () => connectedClients,
       getRoomClients: () => roomClients,
     });
+
+    console.log(
+      "WebSocket decorator registered successfully, broadcast type:",
+      typeof fastify.websocketServer.broadcast,
+    );
+  } else {
+    console.log("WebSocket decorator already exists, overriding methods...");
+    // decorator가 이미 존재한다면 메서드만 덮어쓰기
+    fastify.websocketServer.broadcastToRoom = broadcastToRoom;
+    fastify.websocketServer.broadcast = broadcast;
+    fastify.websocketServer.sendToUser = sendToUser;
+    fastify.websocketServer.joinRoom = joinRoom;
+    fastify.websocketServer.leaveRoom = leaveRoom;
+    fastify.websocketServer.getConnectedClients = () => connectedClients;
+    fastify.websocketServer.getRoomClients = () => roomClients;
+
+    console.log("WebSocket methods overridden, broadcast type:", typeof fastify.websocketServer.broadcast);
   }
 }
 

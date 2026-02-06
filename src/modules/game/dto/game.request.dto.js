@@ -108,3 +108,33 @@ export const toggleReadyRequestSchema = {
     },
   },
 };
+
+// 게임 시작 가능 여부 확인 파라미터 스키마
+export const checkGameStartRequestSchema = {
+  params: {
+    type: "object",
+    required: ["roomId"],
+    properties: {
+      roomId: {
+        type: "integer",
+        minimum: 1,
+        description: "Game room ID to check start readiness",
+      },
+    },
+  },
+};
+
+// 토너먼트 시작 파라미터 스키마
+export const startTournamentRequestSchema = {
+  params: {
+    type: "object",
+    required: ["roomId"],
+    properties: {
+      roomId: {
+        type: "integer",
+        minimum: 1,
+        description: "Game room ID to start tournament",
+      },
+    },
+  },
+};

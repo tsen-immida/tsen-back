@@ -48,3 +48,20 @@ export const toggleReadyErrorResponses = {
   404: commonErrorResponses[404], // ROOM_NOT_FOUND, PLAYER_NOT_IN_ROOM
   500: commonErrorResponses[500],
 };
+
+// 게임 시작 가능 여부 확인 에러 응답
+export const checkGameStartErrorResponses = {
+  400: validationErrorResponse,
+  401: commonErrorResponses[401],
+  404: commonErrorResponses[404], // ROOM_NOT_FOUND
+  500: commonErrorResponses[500],
+};
+
+// 토너먼트 시작 에러 응답
+export const startTournamentErrorResponses = {
+  400: validationErrorResponse,
+  401: commonErrorResponses[401],
+  403: commonErrorResponses[403], // NOT_HOST, PLAYERS_NOT_READY
+  404: commonErrorResponses[404], // ROOM_NOT_FOUND
+  500: commonErrorResponses[500],
+};
