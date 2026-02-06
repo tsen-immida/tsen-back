@@ -50,6 +50,9 @@ const app = Fastify({
   https: httpsOptions,
 });
 
+// Protocol 변수를 먼저 정의
+const protocol = httpsOptions ? "https" : "http";
+
 // Register CORS plugin
 app.register(cors, {
   origin: createCorsOriginHandler(process.env.NODE_ENV, process.env.CORS_ORIGIN),
@@ -169,7 +172,6 @@ const start = async () => {
 
     // 출력용 호스트 (0.0.0.0일 때는 localhost로 표시)
     const displayHost = config.host === "0.0.0.0" ? "localhost" : config.host;
-    const protocol = httpsOptions ? "https" : "http";
 
     console.log(`Server running on ${protocol}://${displayHost}:${config.port}`);
     console.log(`External access: ${protocol}://10.143.2.103:${config.port}`);
