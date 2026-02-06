@@ -65,6 +65,7 @@ export const setupTwoFactor = async (userId, prismaClient) => {
     success: true,
     data: {
       qrCodeDataUrl,
+      secret,
       backupCodes,
       message: TWO_FACTOR_MESSAGES.SETUP_SUCCESS,
     },

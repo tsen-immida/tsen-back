@@ -4,10 +4,12 @@ import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
+import staticPlugin from "@fastify/static";
 import { readFileSync } from "fs";
 import { resolve } from "path";
+import { fileURLToPath } from "url";
 import database from "./plugins/database.js";
-import websocket from "./plugins/socket.js";
+import socketPlugin from "./plugins/socket.js";
 import errorHandler from "./shared/plugins/errorHandler.js";
 import jwtServicePlugin from "./shared/plugins/jwtService.js";
 
@@ -31,6 +33,10 @@ if (!envValidation.isValid) {
 
 const config = envValidation.config;
 
+// __dirname 설정 (ES modules용)
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = resolve(__filename, "..");
+
 // HTTPS 설정 (개발 환경에서 SSL 인증서 사용)
 let httpsOptions = {};
 try {
@@ -50,14 +56,39 @@ const app = Fastify({
   https: httpsOptions,
 });
 
-// Register CORS plugin
-app.register(cors, {
-  origin: createCorsOriginHandler(process.env.NODE_ENV, process.env.CORS_ORIGIN),
-  credentials: getCorsCredentials(process.env.NODE_ENV, process.env.CORS_CREDENTIALS),
-  methods: ["GET", "PUT", "POST", "DELETE", "OPTIONS", "PATCH"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"],
-  preflightContinue: false,
-  optionsSuccessStatus: 204,
+// Register CORS plugin - 수동 CORS 헤더 추가
+app.addHook('onRequest', async (request, reply) => {
+  const origin = request.headers.origin;
+  
+  // 허용된 origins
+  const allowedOrigins = [
+    'https://10.143.2.103:3000',
+    'https://localhost:3000',
+    'https://localhost:3001', 
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:5175',
+    'http://localhost:4173',
+    'http://localhost:8080',
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:3001',
+    'http://127.0.0.1:5173',
+    'https://localhost:5173',
+    'https://localhost:5174',
+    'https://localhost:5175'
+  ];
+  
+  if (!origin || allowedOrigins.includes(origin)) {
+    reply.header('Access-Control-Allow-Origin', origin || '*');
+    reply.header('Access-Control-Allow-Credentials', 'true');
+    reply.header('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS, PATCH');
+    reply.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept, Origin');
+  }
+  
+  // OPTIONS 요청 처리
+  if (request.method === 'OPTIONS') {
+    reply.code(204).send();
+  }
 });
 
 // Register Swagger plugin (before other plugins)
@@ -75,12 +106,8 @@ app.register(swagger, {
     },
     servers: [
       {
-        url: `${httpsOptions ? "https" : "http"}://10.143.2.103:${process.env.PORT}`,
-        description: httpsOptions ? "HTTPS Development server" : "HTTP Development server",
-      },
-      {
-        url: `${httpsOptions ? "https" : "http"}://localhost:${process.env.PORT}`,
-        description: httpsOptions ? "HTTPS Local server" : "HTTP Local server",
+        url: `${httpsOptions ? "https" : "http"}://10.143.2.103:${config.port}`,
+        description: httpsOptions ? "HTTPS Development Server" : "HTTP Development Server",
       },
     ],
     tags: [
@@ -132,15 +159,13 @@ app.register(swaggerUi, {
   },
   staticCSP: false, // CSP 비활성화로 더 유연하게
   transformSpecification: (swaggerObject, request, reply) => {
-    // 동적으로 서버 URL 설정
+    // 서버 URL을 외부 접속 가능한 IP로 고정
+    const protocol = httpsOptions ? "https" : "http";
+
     swaggerObject.servers = [
       {
-        url: `${httpsOptions ? "https" : "http"}://localhost:${process.env.PORT}`,
-        description: "Local Development Server",
-      },
-      {
-        url: `${httpsOptions ? "https" : "http"}://10.143.2.103:${process.env.PORT}`,
-        description: "External Development Server",
+        url: `${protocol}://10.143.2.103:${config.port}`,
+        description: "Development Server",
       },
     ];
     return swaggerObject;
@@ -153,9 +178,15 @@ app.register(jwt, {
   secret: process.env.JWT_SECRET || "your-secret-key-change-this-in-production",
 });
 
+// 정적 파일 서빙 설정 (테스트용)
+app.register(staticPlugin, {
+  root: resolve(__dirname, "../public"),
+  prefix: "/public/",
+});
+
 app.register(jwtServicePlugin);
 app.register(database);
-app.register(websocket);
+app.register(socketPlugin);
 app.register(errorHandler);
 
 // Routes registration

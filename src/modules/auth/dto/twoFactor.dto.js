@@ -135,9 +135,9 @@ export const twoFactorSetupSchema = {
         data: {
           type: "object",
           properties: {
-            qrCodeUrl: {
+            qrCodeDataUrl: {
               type: "string",
-              description: "QR 코드 이미지 URL",
+              description: "QR 코드 이미지 데이터 URL",
             },
             secret: {
               type: "string",
@@ -147,6 +147,10 @@ export const twoFactorSetupSchema = {
               type: "array",
               items: { type: "string" },
               description: "백업 코드 목록",
+            },
+            message: {
+              type: "string",
+              description: "성공 메시지",
             },
           },
         },
