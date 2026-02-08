@@ -1,5 +1,12 @@
 import fp from "fastify-plugin";
-import { AppError, NotFoundError, ValidationError, UnauthorizedError, ForbiddenError } from "../errors/index.js";
+import {
+  AppError,
+  NotFoundError,
+  ValidationError,
+  UnauthorizedError,
+  ForbiddenError,
+  TwoFactorRequiredError,
+} from "../errors/index.js";
 import {
   RoomNotFoundError,
   RoomIsFullError,
@@ -61,6 +68,19 @@ async function errorHandler(fastify) {
 
     if (error instanceof UnauthorizedError) {
       return sendErrorResponse(reply, 401, error.message, error.code || "UNAUTHORIZED");
+    }
+
+    // TwoFactorRequiredError 특별 처리 - 2FA가 필요한 경우는 에러가 아닌 정상적인 플로우
+    if (error instanceof TwoFactorRequiredError) {
+      const response = {
+        success: false,
+        requiresTwoFactor: true,
+        tempToken: error.tempToken,
+        message: error.message,
+        code: error.code,
+        statusCode: error.statusCode,
+      };
+      return reply.code(401).send(response);
     }
 
     // TwoFactorRequiredError나 기타 AuthError들 처리

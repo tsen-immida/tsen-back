@@ -11,6 +11,18 @@ export const signup = async (request, reply) => {
 export const signin = async (request, reply) => {
   const { email, password } = request.body;
   const result = await authService.signin(email, password, request.server.prisma);
+
+  // 2FA가 필요한 경우
+  if (result.requiresTwoFactor) {
+    console.log("About to send 2FA response:", JSON.stringify(result, null, 2));
+    // JSON 직렬화 문제를 배제하기 위해 직접 JSON 문자열로 응답
+    reply.header("content-type", "application/json");
+    const response = reply.code(result.statusCode || 401).send(JSON.stringify(result));
+    console.log("Response sent");
+    return response;
+  }
+
+  // 일반 로그인 성공
   return reply.code(200).send(result);
 };
 

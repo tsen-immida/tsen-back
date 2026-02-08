@@ -123,8 +123,9 @@ export class InvalidBackupCodeError extends AuthError {
 }
 
 export class TwoFactorRequiredError extends AuthError {
-  constructor() {
+  constructor(tempToken = null) {
     super("Two-factor authentication required", "TWO_FACTOR_REQUIRED");
+    this.tempToken = tempToken;
   }
 }
 
