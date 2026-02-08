@@ -53,16 +53,15 @@ export const twoFactorTokenSchema = {
 
 // 2FA 로그인 검증 스키마
 export const twoFactorVerifySchema = {
-  description: "2FA 로그인 시 토큰 검증",
+  description: "2FA 로그인 시 토큰 검증 (임시 토큰 사용)",
   tags: ["Auth"],
   body: {
     type: "object",
-    required: ["userId", "token"],
+    required: ["tempToken", "token"],
     properties: {
-      userId: {
-        type: "integer",
-        minimum: 1,
-        description: "사용자 ID",
+      tempToken: {
+        type: "string",
+        description: "로그인 시 발급받은 임시 토큰",
       },
       token: {
         type: "string",
@@ -80,6 +79,11 @@ export const twoFactorVerifySchema = {
         data: {
           type: "object",
           properties: {
+            expiresIn: {
+              type: "integer",
+              description: "토큰 만료 시간(초)",
+              example: 3600,
+            },
             user: {
               type: "object",
               properties: {
@@ -95,6 +99,16 @@ export const twoFactorVerifySchema = {
                 accessToken: { type: "string" },
                 refreshToken: { type: "string" },
               },
+            },
+            verified: {
+              type: "boolean",
+              description: "2FA 검증 완료 여부",
+              example: true,
+            },
+            usedBackupCode: {
+              type: "boolean",
+              description: "백업 코드 사용 여부",
+              example: false,
             },
           },
         },
@@ -135,9 +149,9 @@ export const twoFactorSetupSchema = {
         data: {
           type: "object",
           properties: {
-            qrCodeUrl: {
+            qrCodeDataUrl: {
               type: "string",
-              description: "QR 코드 이미지 URL",
+              description: "QR 코드 이미지 데이터 URL",
             },
             secret: {
               type: "string",
@@ -147,6 +161,10 @@ export const twoFactorSetupSchema = {
               type: "array",
               items: { type: "string" },
               description: "백업 코드 목록",
+            },
+            message: {
+              type: "string",
+              description: "성공 메시지",
             },
           },
         },

@@ -7,11 +7,13 @@ import {
   encryptSecret,
   decryptSecret,
 } from "../../../shared/utils/twoFactor.js";
+import { verifyTempToken } from "../utils/tempToken.js";
 import {
   UserNotFoundError,
   TwoFactorAlreadyEnabledError,
   TwoFactorNotEnabledError,
   InvalidTwoFactorTokenError,
+  InvalidCredentialsError,
 } from "../../../shared/errors/index.js";
 import { completeTwoFactorLogin } from "./authService.js";
 import { TWO_FACTOR_CONSTANTS, TWO_FACTOR_MESSAGES } from "../../../shared/utils/twoFactorConstants.js";
@@ -65,6 +67,7 @@ export const setupTwoFactor = async (userId, prismaClient) => {
     success: true,
     data: {
       qrCodeDataUrl,
+      secret,
       backupCodes,
       message: TWO_FACTOR_MESSAGES.SETUP_SUCCESS,
     },
@@ -289,4 +292,24 @@ export const regenerateBackupCodes = async (userId, token, prismaClient) => {
     message: TWO_FACTOR_MESSAGES.CODES_REGENERATED,
     data: { backupCodes: newBackupCodes },
   };
+};
+
+/**
+ * 임시 토큰을 사용한 2FA 토큰 검증 (로그인 시)
+ */
+export const verifyTwoFactorWithTempToken = async (tempToken, token, prismaClient) => {
+  const prisma = prismaClient;
+
+  // 임시 토큰 검증 및 userId 추출
+  let decoded;
+  try {
+    decoded = verifyTempToken(tempToken);
+  } catch (error) {
+    throw new InvalidCredentialsError("Invalid or expired temporary token");
+  }
+
+  const userId = decoded.userId;
+
+  // 기존 verifyTwoFactor 로직 재사용
+  return verifyTwoFactor(userId, token, prismaClient);
 };

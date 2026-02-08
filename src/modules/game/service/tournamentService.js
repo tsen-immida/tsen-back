@@ -224,10 +224,13 @@ function shuffleArray(array) {
 function createTournamentMatches(players) {
   const matches = [];
   let matchIdCounter = 1;
+  
+  // 입력 배열을 복사하여 원본을 보존
+  const playersCopy = [...players];
 
   // 플레이어가 홀수면 한 명은 부전승
-  if (players.length % 2 !== 0) {
-    const byePlayer = players.pop();
+  if (playersCopy.length % 2 !== 0) {
+    const byePlayer = playersCopy.pop();
     matches.push({
       matchId: matchIdCounter++,
       round: 1,
@@ -244,20 +247,20 @@ function createTournamentMatches(players) {
   }
 
   // 나머지 플레이어들을 페어로 매칭
-  for (let i = 0; i < players.length; i += 2) {
-    if (i + 1 < players.length) {
+  for (let i = 0; i < playersCopy.length; i += 2) {
+    if (i + 1 < playersCopy.length) {
       matches.push({
         matchId: matchIdCounter++,
         round: 1,
         player1: {
-          userId: players[i].user.id,
-          nickname: players[i].user.nickname,
-          username: players[i].user.username,
+          userId: playersCopy[i].user.id,
+          nickname: playersCopy[i].user.nickname,
+          username: playersCopy[i].user.username,
         },
         player2: {
-          userId: players[i + 1].user.id,
-          nickname: players[i + 1].user.nickname,
-          username: players[i + 1].user.username,
+          userId: playersCopy[i + 1].user.id,
+          nickname: playersCopy[i + 1].user.nickname,
+          username: playersCopy[i + 1].user.username,
         },
         status: "pending",
         winner: null,

@@ -5,6 +5,7 @@ import {
   generateRefreshTokenPayload,
   formatTokenResponse,
 } from "../../../shared/utils/index.js";
+import { generateTempToken, verifyTempToken } from "../utils/tempToken.js";
 import {
   EmailAlreadyExistsError,
   UsernameAlreadyExistsError,
@@ -105,8 +106,17 @@ export const signin = async (email, password, prismaClient) => {
 
   // 2FA가 활성화된 경우
   if (user.twoFactorEnabled) {
-    // 2FA 검증이 필요하다는 응답 반환 (토큰 발급 안함)
-    throw new TwoFactorRequiredError();
+    // 임시 토큰 생성하여 2FA 검증 단계로 이동
+    const tempToken = generateTempToken(user.id);
+
+    return {
+      success: false,
+      requiresTwoFactor: true,
+      tempToken,
+      message: "Two-factor authentication required",
+      code: "TWO_FACTOR_REQUIRED",
+      statusCode: 401, // 에러가 아닌 정상적인 플로우
+    };
   }
 
   // JWT 토큰 생성
@@ -163,6 +173,50 @@ export const completeTwoFactorLogin = async (userId, prismaClient) => {
       refreshToken,
     },
   };
+};
+
+// 임시 토큰을 사용한 2FA 로그인 완료
+export const completeTwoFactorLoginWithToken = async (tempToken, prismaClient) => {
+  const prisma = prismaClient;
+
+  // 임시 토큰 검증 및 디코드
+  let decoded;
+  try {
+    decoded = verifyTempToken(tempToken);
+  } catch (error) {
+    throw new InvalidCredentialsError("Invalid or expired temporary token");
+  }
+
+  const userId = decoded.userId;
+
+  // 사용자 조회
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      nickname: true,
+      twoFactorEnabled: true,
+    },
+  });
+
+  if (!user) {
+    throw new UserNotFoundError();
+  }
+
+  if (!user.twoFactorEnabled) {
+    throw new Error("Two-factor authentication is not enabled for this user");
+  }
+
+  // JWT 토큰 생성
+  const tokenPayload = generateTokenPayload(user);
+  const refreshPayload = generateRefreshTokenPayload(user.id);
+
+  const accessToken = jwtService.sign(tokenPayload, { expiresIn: config.jwt.accessExpiresIn });
+  const refreshToken = jwtService.sign(refreshPayload, { expiresIn: config.jwt.refreshExpiresIn });
+
+  return formatTokenResponse(accessToken, refreshToken, user);
 };
 
 // 토큰 갱신

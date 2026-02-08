@@ -1,5 +1,12 @@
 import fp from "fastify-plugin";
-import { AppError, NotFoundError, ValidationError, UnauthorizedError, ForbiddenError } from "../errors/index.js";
+import {
+  AppError,
+  NotFoundError,
+  ValidationError,
+  UnauthorizedError,
+  ForbiddenError,
+  TwoFactorRequiredError,
+} from "../errors/index.js";
 import {
   RoomNotFoundError,
   RoomIsFullError,
@@ -12,22 +19,20 @@ import {
 async function errorHandler(fastify) {
   // 에러 응답 생성 헬퍼 함수
   const sendErrorResponse = (reply, statusCode, message, code, additionalData = {}) => {
-    const responseBody = JSON.stringify({
+    const responseBody = {
       success: false,
       error: message,
       code: code,
       statusCode: statusCode,
       timestamp: new Date().toISOString(),
       ...additionalData,
-    });
-    reply.raw.statusCode = statusCode;
-    reply.raw.setHeader("Content-Type", "application/json");
-    reply.raw.end(responseBody);
+    };
+    return reply.code(statusCode).send(responseBody);
   };
 
   // 404 핸들러 추가
   fastify.setNotFoundHandler((request, reply) => {
-    sendErrorResponse(reply, 404, `Route ${request.method} ${request.url} not found`, "ROUTE_NOT_FOUND", {
+    return sendErrorResponse(reply, 404, `Route ${request.method} ${request.url} not found`, "ROUTE_NOT_FOUND", {
       message: "The requested endpoint does not exist. Please check the URL and HTTP method.",
     });
   });
@@ -54,32 +59,38 @@ async function errorHandler(fastify) {
 
     // 게임 에러들을 특정 상태 코드로 매핑
     if (error instanceof RoomNotFoundError || error instanceof NotFoundError || error instanceof PlayerNotInRoomError) {
-      sendErrorResponse(reply, 404, error.message, error.code || "NOT_FOUND");
-      return;
+      return sendErrorResponse(reply, 404, error.message, error.code || "NOT_FOUND");
     }
 
     if (error instanceof RoomIsFullError || error instanceof WrongPasswordError || error instanceof ForbiddenError) {
-      sendErrorResponse(reply, 403, error.message, error.code || "FORBIDDEN");
-      return;
+      return sendErrorResponse(reply, 403, error.message, error.code || "FORBIDDEN");
     }
 
     if (error instanceof UnauthorizedError) {
-      sendErrorResponse(reply, 401, error.message, error.code || "UNAUTHORIZED");
-      return;
+      return sendErrorResponse(reply, 401, error.message, error.code || "UNAUTHORIZED");
     }
 
-    // 기타 게임 룸 에러들은 AppError로 처리됨
+    // TwoFactorRequiredError 특별 처리 - 2FA가 필요한 경우는 에러가 아닌 정상적인 플로우
+    if (error instanceof TwoFactorRequiredError) {
+      const response = {
+        success: false,
+        requiresTwoFactor: true,
+        tempToken: error.tempToken,
+        message: error.message,
+        code: error.code,
+        statusCode: error.statusCode,
+      };
+      return reply.code(401).send(response);
+    }
 
-    // 커스텀 에러인 경우
+    // TwoFactorRequiredError나 기타 AuthError들 처리
     if (error instanceof AppError) {
-      sendErrorResponse(reply, error.statusCode, error.message, error.code);
-      return;
+      return sendErrorResponse(reply, error.statusCode, error.message, error.code);
     }
 
     // Fastify 내장 validation 에러
     if (error.validation) {
-      sendErrorResponse(reply, 400, "Validation failed", "VALIDATION_ERROR", { details: error.validation });
-      return;
+      return sendErrorResponse(reply, 400, "Validation failed", "VALIDATION_ERROR", { details: error.validation });
     }
 
     // Fastify 내장 에러들
@@ -87,23 +98,25 @@ async function errorHandler(fastify) {
       // 특정 상태 코드별 처리
       switch (error.statusCode) {
         case 400:
-          sendErrorResponse(reply, 400, error.message || "Bad Request", "BAD_REQUEST");
-          break;
+          return sendErrorResponse(reply, 400, error.message || "Bad Request", "BAD_REQUEST");
         case 404:
-          sendErrorResponse(reply, 404, `Route ${request.method} ${request.url} not found`, "ROUTE_NOT_FOUND", {
+          return sendErrorResponse(reply, 404, `Route ${request.method} ${request.url} not found`, "ROUTE_NOT_FOUND", {
             message: "The requested endpoint does not exist. Please check the URL and HTTP method.",
           });
-          break;
         case 405:
-          sendErrorResponse(reply, 405, `Method ${request.method} not allowed for this route`, "METHOD_NOT_ALLOWED", {
-            message: "Please check the API documentation for the correct HTTP method.",
-          });
-          break;
+          return sendErrorResponse(
+            reply,
+            405,
+            `Method ${request.method} not allowed for this route`,
+            "METHOD_NOT_ALLOWED",
+            {
+              message: "Please check the API documentation for the correct HTTP method.",
+            },
+          );
         default:
           // 다른 HTTP 상태 코드들
-          sendErrorResponse(reply, error.statusCode, error.message, error.code || "HTTP_ERROR");
+          return sendErrorResponse(reply, error.statusCode, error.message, error.code || "HTTP_ERROR");
       }
-      return;
     }
 
     // JWT 에러
@@ -112,19 +125,17 @@ async function errorHandler(fastify) {
       error.code === "FAST_JWT_INVALID_TOKEN" ||
       error.code === "FAST_JWT_MALFORMED"
     ) {
-      sendErrorResponse(reply, 401, "Invalid or expired token", "INVALID_TOKEN");
-      return;
+      return sendErrorResponse(reply, 401, "Invalid or expired token", "INVALID_TOKEN");
     }
 
     // Prisma 에러
     if (error.code === "P2002") {
       // Unique constraint violation
-      sendErrorResponse(reply, 409, "Data already exists", "DUPLICATE_DATA");
-      return;
+      return sendErrorResponse(reply, 409, "Data already exists", "DUPLICATE_DATA");
     }
 
     // 기타 모든 에러 (500)
-    sendErrorResponse(reply, 500, error.message || "Internal server error", error.code || "INTERNAL_ERROR");
+    return sendErrorResponse(reply, 500, error.message || "Internal server error", error.code || "INTERNAL_ERROR");
   });
 }
 

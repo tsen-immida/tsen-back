@@ -7,7 +7,7 @@ import swaggerUi from "@fastify/swagger-ui";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import database from "./plugins/database.js";
-import websocket from "./plugins/socket.js";
+import socketPlugin from "./plugins/socket.js";
 import errorHandler from "./shared/plugins/errorHandler.js";
 import jwtServicePlugin from "./shared/plugins/jwtService.js";
 
@@ -31,18 +31,17 @@ if (!envValidation.isValid) {
 
 const config = envValidation.config;
 
-// HTTPS 설정 (개발 환경에서 SSL 인증서 사용)
-let httpsOptions = {};
+// HTTPS 설정 (필수)
+let httpsOptions;
 try {
-  if (config.environment === "local" || config.environment === "development") {
-    httpsOptions = {
-      key: readFileSync(resolve(process.cwd(), "ssl/key.pem")),
-      cert: readFileSync(resolve(process.cwd(), "ssl/cert.pem")),
-    };
-  }
+  httpsOptions = {
+    key: readFileSync(resolve(process.cwd(), "ssl/key.pem")),
+    cert: readFileSync(resolve(process.cwd(), "ssl/cert.pem")),
+  };
+  console.log("SSL certificates loaded successfully");
 } catch (error) {
-  console.warn("SSL certificates not found, running HTTP server");
-  httpsOptions = null;
+  console.error("SSL certificates are required for HTTPS server:", error.message);
+  process.exit(1);
 }
 
 const app = Fastify({
@@ -50,10 +49,11 @@ const app = Fastify({
   https: httpsOptions,
 });
 
+// Protocol 변수를 먼저 정의
+// const protocol = httpsOptions ? "https" : "http";
+
 // Register CORS plugin
 app.register(cors, {
-  origin: createCorsOriginHandler(process.env.NODE_ENV, process.env.CORS_ORIGIN),
-  credentials: getCorsCredentials(process.env.NODE_ENV, process.env.CORS_CREDENTIALS),
   methods: ["GET", "PUT", "POST", "DELETE", "OPTIONS", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"],
   preflightContinue: false,
@@ -75,12 +75,12 @@ app.register(swagger, {
     },
     servers: [
       {
-        url: `${httpsOptions ? "https" : "http"}://10.143.2.103:${process.env.PORT}`,
-        description: httpsOptions ? "HTTPS Development server" : "HTTP Development server",
+        url: `https://10.143.2.103:${process.env.PORT}`,
+        description: "HTTPS Development server",
       },
       {
-        url: `${httpsOptions ? "https" : "http"}://localhost:${process.env.PORT}`,
-        description: httpsOptions ? "HTTPS Local server" : "HTTP Local server",
+        url: `https://localhost:${process.env.PORT}`,
+        description: "HTTPS Local server",
       },
     ],
     tags: [
@@ -112,35 +112,49 @@ app.register(swaggerUi, {
     defaultModelRendering: "example",
     displayRequestDuration: true,
     tryItOutEnabled: true,
+    supportedSubmitMethods: ["get", "post", "put", "delete", "patch"],
     requestInterceptor: request => {
       // HTTPS 요청을 위한 설정
       request.loadSpec = true;
+      // 자체 서명 인증서 허용
+      request.credentials = "include";
       return request;
+    },
+    responseInterceptor: response => {
+      return response;
     },
   },
   uiHooks: {
     onRequest: function (request, reply, next) {
       // CORS 헤더 추가
       reply.header("Access-Control-Allow-Origin", "*");
-      reply.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-      reply.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      reply.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
+      reply.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin");
+      reply.header("Access-Control-Allow-Credentials", "true");
       next();
     },
     preHandler: function (request, reply, next) {
       next();
     },
   },
-  staticCSP: false, // CSP 비활성화로 더 유연하게
+  staticCSP: false,
   transformSpecification: (swaggerObject, request, reply) => {
-    // 동적으로 서버 URL 설정
+    // 동적으로 서버 URL 설정 - 현재 요청의 호스트 사용
+    const protocol = "https";
+    const host = request.headers.host || `localhost:${config.port}`;
+
     swaggerObject.servers = [
       {
-        url: `${httpsOptions ? "https" : "http"}://localhost:${process.env.PORT}`,
-        description: "Local Development Server",
+        url: `${protocol}://${host}`,
+        description: "Current Server",
       },
       {
-        url: `${httpsOptions ? "https" : "http"}://10.143.2.103:${process.env.PORT}`,
-        description: "External Development Server",
+        url: `https://localhost:${config.port}`,
+        description: "HTTPS Local Server",
+      },
+      {
+        url: `https://10.143.2.103:${config.port}`,
+        description: "HTTPS Development Server",
       },
     ];
     return swaggerObject;
@@ -155,7 +169,7 @@ app.register(jwt, {
 
 app.register(jwtServicePlugin);
 app.register(database);
-app.register(websocket);
+app.register(socketPlugin);
 app.register(errorHandler);
 
 // Routes registration
@@ -173,14 +187,14 @@ const start = async () => {
 
     // 출력용 호스트 (0.0.0.0일 때는 localhost로 표시)
     const displayHost = config.host === "0.0.0.0" ? "localhost" : config.host;
-    const protocol = httpsOptions ? "https" : "http";
 
-    console.log(`Server running on ${protocol}://${displayHost}:${config.port}`);
-    console.log(`External access: ${protocol}://10.143.2.103:${config.port}`);
+    console.log(`HTTPS Server running on https://${displayHost}:${config.port}`);
+    console.log(`External access: https://10.143.2.103:${config.port}`);
     console.log(`Environment: ${config.environment}`);
-    console.log(`Health Check: ${protocol}://${displayHost}:${config.port}/v1/health`);
-    console.log(`API Documentation: ${protocol}://${displayHost}:${config.port}/docs`);
-    console.log(`External Swagger: ${protocol}://10.143.2.103:${config.port}/docs`);
+    console.log(`Health Check: https://${displayHost}:${config.port}/v1/health`);
+    console.log(`API Documentation: https://${displayHost}:${config.port}/docs`);
+    console.log(`External Swagger: https://10.143.2.103:${config.port}/docs`);
+    console.log(`WebSocket Game: wss://${displayHost}:${config.port}/ws`);
   } catch (err) {
     app.log.error(err);
     process.exit(1);

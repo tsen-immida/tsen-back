@@ -89,34 +89,94 @@ export const signinSchema = {
   },
   response: {
     200: {
-      description: "로그인 성공",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        data: {
+      description: "로그인 성공 또는 2FA 필요",
+      oneOf: [
+        {
+          description: "일반 로그인 성공",
           type: "object",
           properties: {
-            user: {
+            success: { type: "boolean", example: true },
+            data: {
               type: "object",
               properties: {
-                id: { type: "integer" },
-                email: { type: "string" },
-                username: { type: "string" },
-                nickname: { type: "string" },
-              },
-            },
-            tokens: {
-              type: "object",
-              properties: {
-                accessToken: { type: "string" },
-                refreshToken: { type: "string" },
+                user: {
+                  type: "object",
+                  properties: {
+                    id: { type: "integer" },
+                    email: { type: "string" },
+                    username: { type: "string" },
+                    nickname: { type: "string" },
+                  },
+                },
+                tokens: {
+                  type: "object",
+                  properties: {
+                    accessToken: { type: "string" },
+                    refreshToken: { type: "string" },
+                  },
+                },
               },
             },
           },
         },
-      },
+        {
+          description: "2FA 인증 필요",
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: false },
+            requiresTwoFactor: { type: "boolean", example: true },
+            tempToken: {
+              type: "string",
+              description: "2FA 인증을 위한 임시 토큰",
+              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            },
+            message: {
+              type: "string",
+              example: "Two-factor authentication required",
+            },
+            code: {
+              type: "string",
+              example: "TWO_FACTOR_REQUIRED",
+            },
+            statusCode: {
+              type: "integer",
+              example: 401,
+            },
+          },
+        },
+      ],
     },
-    401: createErrorResponse(401, "인증 실패", "INVALID_CREDENTIALS", "Invalid email or password"),
+    401: {
+      description: "인증 실패 또는 2FA 필요",
+      oneOf: [
+        createErrorResponse(401, "인증 실패", "INVALID_CREDENTIALS", "Invalid email or password"),
+        {
+          description: "2FA 인증 필요",
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: false },
+            requiresTwoFactor: { type: "boolean", example: true },
+            tempToken: {
+              type: "string",
+              description: "2FA 인증을 위한 임시 토큰",
+              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            },
+            message: {
+              type: "string",
+              example: "Two-factor authentication required",
+            },
+            code: {
+              type: "string",
+              example: "TWO_FACTOR_REQUIRED",
+            },
+            statusCode: {
+              type: "integer",
+              example: 401,
+            },
+          },
+        },
+      ],
+    },
     400: commonErrorResponses[400],
   },
 };
