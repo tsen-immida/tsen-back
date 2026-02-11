@@ -5,7 +5,7 @@ import {
   generateRefreshTokenPayload,
   formatTokenResponse,
 } from "#shared/utils/index.js";
-import { generateTempToken, verifyTempToken } from "#modules/auth/utils/tempToken.js";
+import { generateTempToken } from "#modules/auth/utils/tempToken.js";
 import {
   EmailAlreadyExistsError,
   UsernameAlreadyExistsError,
@@ -161,50 +161,6 @@ export const completeTwoFactorLogin = async (userId, prismaClient) => {
       refreshToken,
     },
   };
-};
-
-// 임시 토큰을 사용한 2FA 로그인 완료
-export const completeTwoFactorLoginWithToken = async (tempToken, prismaClient) => {
-  const prisma = prismaClient;
-
-  // 임시 토큰 검증 및 디코드
-  let decoded;
-  try {
-    decoded = verifyTempToken(tempToken);
-  } catch (error) {
-    throw new InvalidCredentialsError("Invalid or expired temporary token");
-  }
-
-  const userId = decoded.userId;
-
-  // 사용자 조회
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      id: true,
-      email: true,
-      username: true,
-      nickname: true,
-      twoFactorEnabled: true,
-    },
-  });
-
-  if (!user) {
-    throw new UserNotFoundError();
-  }
-
-  if (!user.twoFactorEnabled) {
-    throw new Error("Two-factor authentication is not enabled for this user");
-  }
-
-  // JWT 토큰 생성
-  const tokenPayload = generateTokenPayload(user);
-  const refreshPayload = generateRefreshTokenPayload(user.id);
-
-  const accessToken = jwtService.sign(tokenPayload, { expiresIn: config.jwt.accessExpiresIn });
-  const refreshToken = jwtService.sign(refreshPayload, { expiresIn: config.jwt.refreshExpiresIn });
-
-  return formatTokenResponse(accessToken, refreshToken, user);
 };
 
 // 토큰 갱신

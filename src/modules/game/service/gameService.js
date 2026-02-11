@@ -10,8 +10,8 @@ export * from "./tournamentService.js";
 export * from "./websocketEventService.js";
 
 // 레거시 호환성을 위한 re-export (기존 코드와의 호환성 유지)
-export { createGameRoom, getGameRoomList, getGameRoomDetail, getUserCurrentRoom } from "./roomService.js";
+export { createGameRoom, getGameRoomList, getGameRoomDetail } from "./roomService.js";
 
-export { joinGameRoom, leaveGameRoom, toggleReady, getRoomPlayers } from "./playerService.js";
+export { joinGameRoom, leaveGameRoom, toggleReady } from "./playerService.js";
 
-export { checkGameStartReady, startTournament, getTournamentStatus } from "./tournamentService.js";
+export { checkGameStartReady, startTournament } from "./tournamentService.js";

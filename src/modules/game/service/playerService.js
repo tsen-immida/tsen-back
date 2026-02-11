@@ -281,39 +281,3 @@ export const toggleReady = async (userId, roomId, prismaClient) => {
     },
   };
 };
-
-/**
- * 룸의 모든 플레이어 정보 조회
- */
-export const getRoomPlayers = async (roomId, prismaClient) => {
-  const prisma = prismaClient;
-
-  if (!Number.isInteger(roomId) || roomId <= 0) {
-    throw new Error("Invalid room ID");
-  }
-
-  const players = await prisma.player.findMany({
-    where: { roomId },
-    include: {
-      user: {
-        select: {
-          id: true,
-          nickname: true,
-          username: true,
-        },
-      },
-    },
-    orderBy: {
-      joinedAt: "asc",
-    },
-  });
-
-  return {
-    success: true,
-    data: {
-      players,
-      totalPlayers: players.length,
-      readyPlayers: players.filter(p => p.isReady).length,
-    },
-  };
-};

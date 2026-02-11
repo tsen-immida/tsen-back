@@ -22,21 +22,3 @@ export const authenticateToken = async (request, reply) => {
     return sendErrorResponse(reply, 401, "INVALID_TOKEN", "Invalid or expired token");
   }
 };
-
-// 선택적 인증 미들웨어 (토큰이 있으면 검증, 없어도 통과)
-export const optionalAuth = async (request, reply) => {
-  try {
-    const authHeader = request.headers.authorization;
-    if (authHeader) {
-      const token = authHeader.split(" ")[1];
-      if (token) {
-        const decoded = jwtService.verify(token);
-        request.user = decoded;
-      }
-    }
-    // 토큰이 없어도 계속 진행
-  } catch (error) {
-    // 토큰이 유효하지 않아도 계속 진행
-    request.user = null;
-  }
-};
