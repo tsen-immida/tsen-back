@@ -1,13 +1,5 @@
 // 게임 모듈 응답 스키마 정의
-
-// 기본 성공 응답 스키마
-export const basicSuccessResponseSchema = {
-  type: "object",
-  properties: {
-    success: { type: "boolean" },
-    message: { type: "string" },
-  },
-};
+import { createSuccessResponseSchema } from "#shared/dto/error.dto.js";
 
 // 사용자 정보 스키마 (재사용 가능)
 export const userInfoSchema = {
@@ -85,83 +77,6 @@ export const paginationSchema = {
   },
 };
 
-// 게임 룸 생성 응답 스키마
-export const createGameRoomResponseSchema = {
-  200: {
-    type: "object",
-    properties: {
-      success: { type: "boolean" },
-      data: {
-        type: "object",
-        properties: {
-          room: gameRoomBasicSchema,
-        },
-      },
-    },
-  },
-};
-
-// 게임 룸 목록 응답 스키마
-export const gameRoomListResponseSchema = {
-  200: {
-    type: "object",
-    properties: {
-      success: { type: "boolean" },
-      data: {
-        type: "object",
-        properties: {
-          rooms: {
-            type: "array",
-            items: gameRoomWithPlayersSchema,
-          },
-        },
-      },
-    },
-  },
-};
-
-// 게임 룸 상세 조회 응답 스키마
-export const gameRoomDetailResponseSchema = {
-  200: {
-    type: "object",
-    properties: {
-      success: { type: "boolean" },
-      data: {
-        type: "object",
-        properties: {
-          room: gameRoomFullDetailSchema,
-        },
-      },
-    },
-  },
-};
-
-// 게임 룸 참가 응답 스키마
-export const joinGameRoomResponseSchema = {
-  200: basicSuccessResponseSchema,
-};
-
-// 게임 룸 나가기 응답 스키마
-export const leaveGameRoomResponseSchema = {
-  200: basicSuccessResponseSchema,
-};
-
-// 게임 룸 준비 상태 토글 응답 스키마
-export const toggleReadyResponseSchema = {
-  200: {
-    type: "object",
-    properties: {
-      success: { type: "boolean" },
-      data: {
-        type: "object",
-        properties: {
-          isReady: { type: "boolean" },
-        },
-      },
-    },
-  },
-};
-
 // 토너먼트 매치 스키마
 const tournamentMatchSchema = {
   type: "object",
@@ -188,70 +103,121 @@ const tournamentMatchSchema = {
   },
 };
 
-// 게임 시작 가능 여부 확인 응답 스키마
-export const checkGameStartResponseSchema = {
-  200: {
+// 게임 룸 생성 응답 스키마
+export const createGameRoomResponseSchema = {
+  201: createSuccessResponseSchema(201, "게임 룸 생성 성공", {
     type: "object",
     properties: {
-      success: { type: "boolean" },
-      data: {
+      room: gameRoomBasicSchema,
+    },
+  }),
+};
+
+// 게임 룸 목록 응답 스키마
+export const gameRoomListResponseSchema = {
+  200: createSuccessResponseSchema(200, "게임 룸 목록 조회 성공", {
+    type: "object",
+    properties: {
+      rooms: {
+        type: "array",
+        items: gameRoomWithPlayersSchema,
+      },
+    },
+  }),
+};
+
+// 게임 룸 상세 조회 응답 스키마
+export const gameRoomDetailResponseSchema = {
+  200: createSuccessResponseSchema(200, "게임 룸 상세 조회 성공", {
+    type: "object",
+    properties: {
+      room: gameRoomFullDetailSchema,
+    },
+  }),
+};
+
+// 게임 룸 참가 응답 스키마
+export const joinGameRoomResponseSchema = {
+  200: createSuccessResponseSchema(200, "게임 룸 참가 성공", {
+    type: "object",
+    properties: {
+      message: { type: "string" },
+    },
+  }),
+};
+
+// 게임 룸 나가기 응답 스키마
+export const leaveGameRoomResponseSchema = {
+  200: createSuccessResponseSchema(200, "게임 룸 나가기 성공", {
+    type: "object",
+    properties: {
+      message: { type: "string" },
+    },
+  }),
+};
+
+// 게임 룸 준비 상태 토글 응답 스키마
+export const toggleReadyResponseSchema = {
+  200: createSuccessResponseSchema(200, "준비 상태 변경 성공", {
+    type: "object",
+    properties: {
+      isReady: { type: "boolean" },
+    },
+  }),
+};
+
+// 게임 시작 가능 여부 확인 응답 스키마
+export const checkGameStartResponseSchema = {
+  200: createSuccessResponseSchema(200, "게임 시작 가능 여부 확인 성공", {
+    type: "object",
+    properties: {
+      canStart: { type: "boolean" },
+      totalPlayers: { type: "integer" },
+      readyPlayers: { type: "integer" },
+      players: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            userId: { type: "integer" },
+            roomId: { type: "integer" },
+            isReady: { type: "boolean" },
+            joinedAt: { type: "string" },
+            user: userInfoSchema,
+          },
+        },
+      },
+    },
+  }),
+};
+
+// 토너먼트 시작 응답 스키마
+export const startTournamentResponseSchema = {
+  200: createSuccessResponseSchema(200, "토너먼트 시작 성공", {
+    type: "object",
+    properties: {
+      room: gameRoomFullDetailSchema,
+      tournament: {
         type: "object",
         properties: {
-          canStart: { type: "boolean" },
-          totalPlayers: { type: "integer" },
-          readyPlayers: { type: "integer" },
-          players: {
+          shuffledPlayers: {
             type: "array",
             items: {
               type: "object",
               properties: {
                 userId: { type: "integer" },
-                roomId: { type: "integer" },
-                isReady: { type: "boolean" },
-                joinedAt: { type: "string" },
-                user: userInfoSchema,
+                nickname: { type: "string" },
+                username: { type: "string" },
               },
             },
           },
-        },
-      },
-    },
-  },
-};
-
-// 토너먼트 시작 응답 스키마
-export const startTournamentResponseSchema = {
-  200: {
-    type: "object",
-    properties: {
-      success: { type: "boolean" },
-      data: {
-        type: "object",
-        properties: {
-          room: gameRoomFullDetailSchema,
-          tournament: {
-            type: "object",
-            properties: {
-              shuffledPlayers: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    userId: { type: "integer" },
-                    nickname: { type: "string" },
-                    username: { type: "string" },
-                  },
-                },
-              },
-              matches: {
-                type: "array",
-                items: tournamentMatchSchema,
-              },
-              startedAt: { type: "string", format: "date-time" },
-            },
+          matches: {
+            type: "array",
+            items: tournamentMatchSchema,
           },
+          startedAt: { type: "string", format: "date-time" },
         },
       },
     },
-  },
+  }),
 };

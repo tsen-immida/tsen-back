@@ -1,11 +1,11 @@
-import * as twoFactorService from "../service/twoFactorService.js";
-import * as authService from "../service/authService.js";
+import * as twoFactorService from "#modules/auth/service/twoFactorService.js";
+import { sendServiceResponse } from "#shared/index.js";
 
 // 2FA 설정 시작 (QR 코드 생성)
 export const setupTwoFactor = async (request, reply) => {
   const userId = request.user.userId;
   const result = await twoFactorService.setupTwoFactor(userId, request.server.prisma);
-  return reply.code(200).send(result);
+  return sendServiceResponse(reply, result, 200);
 };
 
 // 2FA 활성화 (토큰 검증)
@@ -13,7 +13,7 @@ export const enableTwoFactor = async (request, reply) => {
   const userId = request.user.userId;
   const { token } = request.body;
   const result = await twoFactorService.enableTwoFactor(userId, token, request.server.prisma);
-  return reply.code(200).send(result);
+  return sendServiceResponse(reply, result, 200);
 };
 
 // 2FA 비활성화
@@ -21,7 +21,7 @@ export const disableTwoFactor = async (request, reply) => {
   const userId = request.user.userId;
   const { token } = request.body;
   const result = await twoFactorService.disableTwoFactor(userId, token, request.server.prisma);
-  return reply.code(200).send(result);
+  return sendServiceResponse(reply, result, 200);
 };
 
 // 2FA 토큰 검증 (로그인 시)
@@ -41,10 +41,7 @@ export const verifyTwoFactor = async (request, reply) => {
       usedBackupCode: verifyResult.data.usedBackupCode,
     };
 
-    return reply.code(200).send({
-      success: true,
-      data: responseData,
-    });
+    return sendServiceResponse(reply, { data: responseData, message: "2FA verification successful" }, 200);
   }
 
   return reply.code(401).send(verifyResult);
@@ -55,5 +52,5 @@ export const regenerateBackupCodes = async (request, reply) => {
   const userId = request.user.userId;
   const { token } = request.body;
   const result = await twoFactorService.regenerateBackupCodes(userId, token, request.server.prisma);
-  return reply.code(200).send(result);
+  return sendServiceResponse(reply, result, 200);
 };

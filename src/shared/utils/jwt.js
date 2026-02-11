@@ -21,32 +21,31 @@ export const generateRefreshTokenPayload = userId => {
   };
 };
 
-// 토큰 응답 포맷
+// JWT_ACCESS_EXPIRES_IN을 초단위로 변환 (예: "1h" -> 3600)
+const parseExpiresIn = timeStr => {
+  const match = timeStr.match(/^(\d+)([smhd])$/);
+  if (!match) return 3600; // 기본값: 1시간
+
+  const [, num, unit] = match;
+  const value = parseInt(num);
+
+  switch (unit) {
+    case "s":
+      return value;
+    case "m":
+      return value * 60;
+    case "h":
+      return value * 60 * 60;
+    case "d":
+      return value * 60 * 60 * 24;
+    default:
+      return 3600;
+  }
+};
+
+// 토큰 응답 포맷 - 순수 데이터만 반환 (컨트롤러에서 createSuccessResponse로 감싸서 사용)
 export const formatTokenResponse = (accessToken, refreshToken, user) => {
-  // JWT_ACCESS_EXPIRES_IN을 초단위로 변환 (예: "1h" -> 3600)
-  const parseExpiresIn = timeStr => {
-    const match = timeStr.match(/^(\d+)([smhd])$/);
-    if (!match) return 3600; // 기본값: 1시간
-
-    const [, num, unit] = match;
-    const value = parseInt(num);
-
-    switch (unit) {
-      case "s":
-        return value;
-      case "m":
-        return value * 60;
-      case "h":
-        return value * 60 * 60;
-      case "d":
-        return value * 60 * 60 * 24;
-      default:
-        return 3600;
-    }
-  };
-
   return {
-    success: true,
     data: {
       user: {
         id: user.id,
@@ -58,6 +57,7 @@ export const formatTokenResponse = (accessToken, refreshToken, user) => {
         accessToken,
         refreshToken,
       },
+      expiresIn: parseExpiresIn(config.jwt.accessExpiresIn),
     },
   };
 };

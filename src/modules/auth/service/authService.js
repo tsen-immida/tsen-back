@@ -4,21 +4,19 @@ import {
   generateTokenPayload,
   generateRefreshTokenPayload,
   formatTokenResponse,
-} from "../../../shared/utils/index.js";
-import { generateTempToken, verifyTempToken } from "../utils/tempToken.js";
+} from "#shared/utils/index.js";
+import { generateTempToken, verifyTempToken } from "#modules/auth/utils/tempToken.js";
 import {
   EmailAlreadyExistsError,
   UsernameAlreadyExistsError,
-  NicknameAlreadyExistsError,
   UserNotFoundError,
   InvalidCredentialsError,
   InvalidRefreshTokenError,
   InvalidTokenTypeError,
   NoChangesProvidedError,
-  TwoFactorRequiredError,
-} from "../../../shared/errors/index.js";
-import { jwtService } from "../../../shared/services/jwtService.js";
-import { getServerConfig } from "../../../shared/config/server.js";
+} from "#shared/errors/index.js";
+import { jwtService } from "#shared/services/jwtService.js";
+import { getServerConfig } from "#shared/config/server.js";
 
 const config = getServerConfig();
 
@@ -44,16 +42,6 @@ export const signup = async (userData, prismaClient) => {
   if (existingUserByUsername) {
     throw new UsernameAlreadyExistsError();
   }
-
-  // TODO
-  // 닉네임 중복 체크 (닉네임 중복 체크한다면 수정)
-  // const existingUserByNickname = await prisma.user.findUnique({
-  //   where: { nickname },
-  // });
-  //
-  // if (existingUserByNickname) {
-  //   throw new Error("NICKNAME_ALREADY_EXISTS");
-  // }
 
   // 비밀번호 해싱
   const hashedPassword = await hashPassword(password);

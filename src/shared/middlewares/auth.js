@@ -1,5 +1,5 @@
-import { jwtService } from "../shared/services/jwtService.js";
-import { sendErrorResponse } from "../shared/utils/errorResponse.js";
+import { jwtService } from "../services/jwtService.js";
+import { sendErrorResponse } from "../utils/errorResponse.js";
 
 // JWT 인증 미들웨어
 export const authenticateToken = async (request, reply) => {

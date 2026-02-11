@@ -1,7 +1,7 @@
 /**
  * Tournament Service - 토너먼트 관련 서비스
  */
-import { RoomNotFoundError } from "../../../shared/errors/index.js";
+import { RoomNotFoundError } from "#shared/errors/index.js";
 
 /**
  * 게임 시작 가능 여부 확인
@@ -224,7 +224,7 @@ function shuffleArray(array) {
 function createTournamentMatches(players) {
   const matches = [];
   let matchIdCounter = 1;
-  
+
   // 입력 배열을 복사하여 원본을 보존
   const playersCopy = [...players];
 

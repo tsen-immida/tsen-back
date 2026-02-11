@@ -1,4 +1,4 @@
-import { gameController } from "../modules/game/index.js";
+import { gameController } from "#modules/game/index.js";
 import {
   createGameRoomSchema,
   gameRoomListSchema,
@@ -8,8 +8,8 @@ import {
   toggleReadySchema,
   checkGameStartSchema,
   startTournamentSchema,
-} from "../modules/game/dto/game.dto.js";
-import { authenticateToken } from "../middlewares/auth.js";
+} from "#modules/game/dto/game.dto.js";
+import { authenticateToken } from "#shared/middlewares/auth.js";
 
 export default async function gameRoutes(fastify, options) {
   // 게임 룸 생성: POST /v1/game/rooms

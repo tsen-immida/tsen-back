@@ -2,14 +2,7 @@
  * Room Service - 게임 룸 CRUD 관련 서비스
  */
 import bcrypt from "bcryptjs";
-import {
-  RoomNotFoundError,
-  RoomIsFullError,
-  RoomIsClosedError,
-  WrongPasswordError,
-  UserAlreadyInRoomError,
-  PlayerNotInRoomError,
-} from "../../../shared/errors/index.js";
+import { RoomNotFoundError } from "#shared/errors/index.js";
 
 /**
  * 게임 룸 생성

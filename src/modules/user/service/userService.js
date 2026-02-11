@@ -1,4 +1,4 @@
-import { UserNotFoundError } from "../../../shared/errors/index.js";
+import { UserNotFoundError } from "#shared/errors/index.js";
 
 // 사용자의 게임 히스토리 리스트 조회
 export const getGameHistories = async (username, query, prismaClient) => {

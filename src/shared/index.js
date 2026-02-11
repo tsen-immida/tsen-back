@@ -20,11 +20,14 @@ export * from "./config/server.js";
 // 유틸리티
 export * from "./utils/common.js";
 
-// Graceful shutdown
-export { setupGracefulShutdown } from "./api/error-handlers.js";
-
 // 기본 export들 (하위 호환성)
-export { createSuccessResponse, createErrorResponse, createHealthResponse, sendResponse } from "./api/response.js";
+export {
+  createSuccessResponse,
+  createErrorResponse,
+  createHealthResponse,
+  sendResponse,
+  sendServiceResponse,
+} from "./api/response.js";
 
 export { performHealthCheck, performDetailedHealthCheck, checkDatabaseConnection } from "./database/health.js";
 

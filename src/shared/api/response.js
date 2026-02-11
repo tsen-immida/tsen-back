@@ -10,11 +10,7 @@
  * @param {number} [statusCode=200] - HTTP 상태 코드
  * @returns {{success: boolean, statusCode: number, message: string, data: any, timestamp: string}} 성공 응답 객체
  */
-export function createSuccessResponse(
-  data = null,
-  message = "Success",
-  statusCode = 200,
-) {
+export function createSuccessResponse(data = null, message = "Success", statusCode = 200) {
   return {
     success: true,
     statusCode,
@@ -54,10 +50,7 @@ export function createErrorResponse(
  * @param {Object} additionalInfo - 추가 정보
  * @returns {Object} 헬스 체크 응답 객체
  */
-export function createHealthResponse(
-  dbHealth = { status: "not_configured" },
-  additionalInfo = {},
-) {
+export function createHealthResponse(dbHealth = { status: "not_configured" }, additionalInfo = {}) {
   return {
     success: true,
     statusCode: 200,
@@ -123,12 +116,7 @@ export function createPaginationResponse(data, page, limit, totalCount) {
  * @returns {Object} 유효성 검증 에러 응답 객체
  */
 export function createValidationErrorResponse(validationErrors) {
-  return createErrorResponse(
-    "Validation failed",
-    400,
-    "VALIDATION_ERROR",
-    validationErrors,
-  );
+  return createErrorResponse("Validation failed", 400, "VALIDATION_ERROR", validationErrors);
 }
 
 /**
@@ -156,6 +144,24 @@ export function createUnauthorizedResponse(message = "Unauthorized") {
  */
 export function createForbiddenResponse(message = "Forbidden") {
   return createErrorResponse(message, 403, "FORBIDDEN");
+}
+
+/**
+ * 서비스 결과를 표준 응답 형식으로 변환하여 전송
+ * 서비스에서 반환한 { success, data, message } 형식을 표준 응답 형식으로 변환합니다.
+ * @param {Object} reply - Fastify reply 객체
+ * @param {Object} result - 서비스 결과 객체 { success, data, message }
+ * @param {number} [statusCode=200] - HTTP 상태 코드
+ */
+export function sendServiceResponse(reply, result, statusCode = 200) {
+  const response = {
+    success: result.success ?? true,
+    statusCode,
+    message: result.message || "Success",
+    data: result.data ?? null,
+    timestamp: new Date().toISOString(),
+  };
+  return reply.code(statusCode).send(response);
 }
 
 /**
