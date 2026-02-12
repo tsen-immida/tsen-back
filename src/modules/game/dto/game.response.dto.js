@@ -141,7 +141,10 @@ export const gameRoomDetailResponseSchema = {
 
 // 게임 룸 참가 응답 스키마
 export const joinGameRoomResponseSchema = {
-  200: createSuccessResponseSchema(200, "게임 룸 참가 성공", null),
+  200: createSuccessResponseSchema(200, "게임 룸 참가 성공", {
+    type: "object",
+    properties: {},
+  }),
 };
 
 // 게임 룸 나가기 응답 스키마
