@@ -19,13 +19,19 @@ import {
   getCorsCredentials,
 } from "./shared/index.js";
 
-import { healthRoutes, authRoutes, gameRoutes, userRoutes } from "./routes/index.js";
+import {
+  healthRoutes,
+  authRoutes,
+  gameRoutes,
+  userRoutes,
+  friendRoutes,
+} from "./routes/index.js";
 
 // 환경 설정 검증
 const envValidation = validateEnvironment();
 if (!envValidation.isValid) {
   console.error("Environment validation failed:");
-  envValidation.issues.forEach(issue => console.error(`  - ${issue}`));
+  envValidation.issues.forEach((issue) => console.error(`  - ${issue}`));
   process.exit(1);
 }
 
@@ -40,7 +46,10 @@ try {
   };
   console.log("SSL certificates loaded successfully");
 } catch (error) {
-  console.error("SSL certificates are required for HTTPS server:", error.message);
+  console.error(
+    "SSL certificates are required for HTTPS server:",
+    error.message,
+  );
   process.exit(1);
 }
 
@@ -55,7 +64,13 @@ const app = Fastify({
 // Register CORS plugin
 app.register(cors, {
   methods: ["GET", "PUT", "POST", "DELETE", "OPTIONS", "PATCH"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    "Origin",
+  ],
   preflightContinue: false,
   optionsSuccessStatus: 204,
 });
@@ -66,7 +81,8 @@ app.register(swagger, {
     openapi: "3.0.0",
     info: {
       title: "TSEN Tournament System API",
-      description: "API documentation for Tournament System Backend with Fastify and MySQL",
+      description:
+        "API documentation for Tournament System Backend with Fastify and MySQL",
       version: "1.0.0",
       contact: {
         name: "TSEN Team",
@@ -113,14 +129,14 @@ app.register(swaggerUi, {
     displayRequestDuration: true,
     tryItOutEnabled: true,
     supportedSubmitMethods: ["get", "post", "put", "delete", "patch"],
-    requestInterceptor: request => {
+    requestInterceptor: (request) => {
       // HTTPS 요청을 위한 설정
       request.loadSpec = true;
       // 자체 서명 인증서 허용
       request.credentials = "include";
       return request;
     },
-    responseInterceptor: response => {
+    responseInterceptor: (response) => {
       return response;
     },
   },
@@ -128,8 +144,14 @@ app.register(swaggerUi, {
     onRequest: function (request, reply, next) {
       // CORS 헤더 추가
       reply.header("Access-Control-Allow-Origin", "*");
-      reply.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
-      reply.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin");
+      reply.header(
+        "Access-Control-Allow-Methods",
+        "GET, POST, PUT, DELETE, OPTIONS, PATCH",
+      );
+      reply.header(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Requested-With, Accept, Origin",
+      );
       reply.header("Access-Control-Allow-Credentials", "true");
       next();
     },
@@ -178,6 +200,8 @@ app.register(authRoutes, { prefix: "/v1/auth" });
 app.register(gameRoutes, { prefix: "/v1/game" });
 app.register(userRoutes, { prefix: "/v1/user" });
 
+app.register(friendRoutes, { prefix: "/v1/friend" });
+
 // Setup graceful shutdown
 setupGracefulShutdown(app);
 
@@ -188,11 +212,17 @@ const start = async () => {
     // 출력용 호스트 (0.0.0.0일 때는 localhost로 표시)
     const displayHost = config.host === "0.0.0.0" ? "localhost" : config.host;
 
-    console.log(`HTTPS Server running on https://${displayHost}:${config.port}`);
+    console.log(
+      `HTTPS Server running on https://${displayHost}:${config.port}`,
+    );
     console.log(`External access: https://10.143.2.103:${config.port}`);
     console.log(`Environment: ${config.environment}`);
-    console.log(`Health Check: https://${displayHost}:${config.port}/v1/health`);
-    console.log(`API Documentation: https://${displayHost}:${config.port}/docs`);
+    console.log(
+      `Health Check: https://${displayHost}:${config.port}/v1/health`,
+    );
+    console.log(
+      `API Documentation: https://${displayHost}:${config.port}/docs`,
+    );
     console.log(`External Swagger: https://10.143.2.103:${config.port}/docs`);
     console.log(`WebSocket Game: wss://${displayHost}:${config.port}/ws`);
   } catch (err) {
