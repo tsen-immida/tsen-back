@@ -45,7 +45,7 @@ export class WebSocketEventService {
   notifyPlayerJoined(roomId, userId, room, logger) {
     return this.safeSend(
       () =>
-        this.websocketServer.broadcastToRoom(roomId, "room:player_joined", {
+        this.websocketServer.broadcast("room:player_joined", {
           roomId,
           userId,
           room,
@@ -62,7 +62,7 @@ export class WebSocketEventService {
   notifyPlayerLeft(roomId, userId, room, logger) {
     return this.safeSend(
       () =>
-        this.websocketServer.broadcastToRoom(roomId, "room:player_left", {
+        this.websocketServer.broadcast("room:player_left", {
           roomId,
           userId,
           room,
