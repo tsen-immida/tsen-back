@@ -148,11 +148,7 @@ export const joinGameRoomResponseSchema = {
 export const leaveGameRoomResponseSchema = {
   200: createSuccessResponseSchema(200, "게임 룸 나가기 성공", {
     type: "object",
-    nullable: true,
-    properties: {
-      newHostId: { type: "integer", description: "새 호스트 ID (호스트가 나간 경우)" },
-      roomDeleted: { type: "boolean", description: "룸 삭제 여부 (호스트 혼자 있을 때 나간 경우)" },
-    },
+    properties: {},
   }),
 };
 
@@ -187,6 +183,25 @@ export const checkGameStartResponseSchema = {
             joinedAt: { type: "string" },
             user: userInfoSchema,
           },
+        },
+      },
+      notReadyPlayers: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            userId: { type: "integer" },
+            roomId: { type: "integer" },
+            isReady: { type: "boolean" },
+            joinedAt: { type: "string" },
+            user: userInfoSchema,
+          },
+        },
+      },
+      reasons: {
+        type: "array",
+        items: {
+          type: "string",
         },
       },
     },
