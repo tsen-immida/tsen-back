@@ -1,4 +1,4 @@
-import { commonErrorResponses } from "../../../shared/dto/error.dto.js";
+import { commonErrorResponses } from "#shared/dto/error.dto.js";
 
 export const recvfriendSchema = {
   description: "받은 친구 요청",

@@ -14,7 +14,7 @@ import { validateEnvironment } from "#shared/index.js";
 import { corsConfig } from "#shared/config/cors.js";
 import { loadSslCertificates } from "#shared/config/ssl.js";
 import { getSwaggerConfig, getSwaggerUiConfig } from "#shared/config/swagger.js";
-import { healthRoutes, authRoutes, gameRoutes, userRoutes } from "#routes/index.js";
+import { healthRoutes, authRoutes, gameRoutes, userRoutes, friendRoutes } from "#routes/index.js";
 
 // 환경 설정 검증
 const envValidation = validateEnvironment();
@@ -65,6 +65,7 @@ app.register(healthRoutes, { prefix: "/v1" });
 app.register(authRoutes, { prefix: "/v1/auth" });
 app.register(gameRoutes, { prefix: "/v1/game" });
 app.register(userRoutes, { prefix: "/v1/user" });
+app.register(friendRoutes, { prefix: "/v1/friend" });
 
 const start = async () => {
   try {
