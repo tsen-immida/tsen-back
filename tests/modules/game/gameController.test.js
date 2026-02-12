@@ -56,6 +56,7 @@ describe("Game Controller", () => {
       testUser1 = await validateTestUser(prisma, testUser1);
 
       const roomData = {
+        roomName: "My Public Room",
         maxUser: 4,
         isPublic: true,
       };
@@ -71,6 +72,7 @@ describe("Game Controller", () => {
       const result = JSON.parse(response.payload);
       expect(result.success).toBe(true);
       expect(result.data.room.hostId).toBe(testUser1.id);
+      expect(result.data.room.roomName).toBe("My Public Room");
       expect(result.data.room.maxUser).toBe(4);
       expect(result.data.room.isPublic).toBe(true);
     });
@@ -80,6 +82,7 @@ describe("Game Controller", () => {
       testUser1 = await validateTestUser(prisma, testUser1);
 
       const roomData = {
+        roomName: "My Private Room",
         maxUser: 2,
         isPublic: false,
         password: "secret123",

@@ -64,9 +64,12 @@ export async function createTestUser(prisma, userData = {}) {
 export async function createTestGameRoom(prisma, hostId, roomData = {}) {
   // hostId가 실제로 존재하는지 확인하고, 없으면 새로 생성
   const hostUser = await ensureUserExists(prisma, hostId);
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(7);
 
   const defaultRoom = {
     hostId: hostUser.id,
+    roomName: roomData.roomName || `Test Room ${timestamp}-${random}`,
     maxUser: 4,
     isPublic: true,
     isClosed: false,

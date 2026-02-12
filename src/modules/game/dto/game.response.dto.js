@@ -16,6 +16,7 @@ export const gameRoomBasicSchema = {
   properties: {
     id: { type: "integer" },
     hostId: { type: "integer" },
+    roomName: { type: "string" },
     maxUser: { type: "integer" },
     isPublic: { type: "boolean" },
     isClosed: { type: "boolean" },
@@ -29,6 +30,7 @@ export const gameRoomWithPlayersSchema = {
   properties: {
     id: { type: "integer" },
     hostId: { type: "integer" },
+    roomName: { type: "string" },
     maxUser: { type: "integer" },
     isPublic: { type: "boolean" },
     isClosed: { type: "boolean" },
@@ -44,6 +46,7 @@ export const gameRoomFullDetailSchema = {
   properties: {
     id: { type: "integer" },
     hostId: { type: "integer" },
+    roomName: { type: "string" },
     maxUser: { type: "integer" },
     isPublic: { type: "boolean" },
     isClosed: { type: "boolean" },

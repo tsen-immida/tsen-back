@@ -43,6 +43,7 @@ model User {
 model GameRoom {
   id        Int     @id @default(autoincrement())
   hostId    Int
+  roomName  String  @db.VarChar(100) // Room display name
   maxUser   Int     @default(8) // Tournament bracket size
   isPublic  Boolean @default(true)
   password  String?

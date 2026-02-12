@@ -8,7 +8,8 @@ import { RoomNotFoundError } from "#shared/errors/index.js";
  * 게임 룸 생성
  */
 export const createGameRoom = async (userId, data, prismaClient) => {
-  const { maxUser, isPublic, password } = data;
+  const { roomName, maxUser, isPublic, password } = data;
+
   const prisma = prismaClient;
 
   // 입력 데이터 검증
@@ -29,6 +30,7 @@ export const createGameRoom = async (userId, data, prismaClient) => {
   const room = await prisma.gameRoom.create({
     data: {
       hostId: userId,
+      roomName,
       maxUser,
       isPublic,
       password: hashedPassword,
@@ -67,21 +69,8 @@ export const createGameRoom = async (userId, data, prismaClient) => {
  * 게임 룸 목록 조회 (공개 룸만)
  */
 export const getGameRoomList = async (query, prismaClient) => {
-  const { page = 1, limit = 10, isPublic = true } = query;
+  const { isPublic = true } = query;
   const prisma = prismaClient;
-
-  // 페이지네이션 검증
-  const pageNum = Math.max(1, parseInt(page));
-  const limitNum = Math.min(50, Math.max(1, parseInt(limit))); // 최대 50개까지만 허용
-  const skip = (pageNum - 1) * limitNum;
-
-  // 총 개수 조회
-  const total = await prisma.gameRoom.count({
-    where: {
-      isPublic: Boolean(isPublic),
-      isClosed: false,
-    },
-  });
 
   // 룸 목록 조회
   const rooms = await prisma.gameRoom.findMany({
@@ -105,8 +94,6 @@ export const getGameRoomList = async (query, prismaClient) => {
     orderBy: [
       { createdAt: "desc" }, // 최신순
     ],
-    skip,
-    take: limitNum,
   });
 
   // 플레이어 수 정보 추가 및 데이터 정규화
@@ -117,20 +104,10 @@ export const getGameRoomList = async (query, prismaClient) => {
     password: undefined, // 패스워드 필드 제거
   }));
 
-  const totalPages = Math.ceil(total / limitNum);
-
   return {
     success: true,
     data: {
       rooms: roomsWithPlayerCount,
-      pagination: {
-        page: pageNum,
-        limit: limitNum,
-        total,
-        totalPages,
-        hasNext: pageNum < totalPages,
-        hasPrev: pageNum > 1,
-      },
     },
   };
 };
