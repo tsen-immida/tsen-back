@@ -175,6 +175,34 @@ export const checkGameStart = async (request, reply) => {
 };
 
 /**
+ * 매칭 셔플
+ */
+export const shuffleMatches = async (request, reply) => {
+  try {
+    const userId = request.user.userId;
+    const { roomId } = request.params;
+    const roomIdNum = parseInt(roomId);
+
+    if (!roomIdNum || isNaN(roomIdNum)) {
+      return sendResponse(reply, createErrorResponse("Invalid room ID", 400, "INVALID_ROOM_ID"));
+    }
+
+    const result = await tournamentService.shuffleMatches(userId, roomIdNum, request.server.prisma);
+
+    // WebSocket으로 셔플 결과 브로드캐스트
+    const wsService = getWebSocketEventService(request);
+    if (wsService) {
+      wsService.notifyMatchesShuffled(roomIdNum, result.data.tournament, request.log.error);
+    }
+
+    return sendServiceResponse(reply, result, 200);
+  } catch (error) {
+    request.log.error(`Failed to shuffle matches for room ${request.params.roomId}: ${error.message}`);
+    throw error;
+  }
+};
+
+/**
  * 토너먼트 시작
  */
 export const startTournament = async (request, reply) => {

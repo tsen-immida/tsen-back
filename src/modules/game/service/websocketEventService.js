@@ -141,6 +141,22 @@ export class WebSocketEventService {
   }
 
   /**
+   * 매칭 셔플 이벤트
+   */
+  notifyMatchesShuffled(roomId, tournament, logger) {
+    return this.safeSend(
+      () =>
+        this.websocketServer.broadcastToRoom(roomId, "tournament:shuffled", {
+          roomId,
+          tournament,
+        }),
+      "tournament:shuffled",
+      { roomId, tournament },
+      logger,
+    );
+  }
+
+  /**
    * 토너먼트 시작 이벤트
    */
   notifyTournamentStarted(roomId, tournament, room, logger) {

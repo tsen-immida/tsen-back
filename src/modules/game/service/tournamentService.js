@@ -3,6 +3,9 @@
  */
 import { RoomNotFoundError } from "#shared/errors/index.js";
 
+// 룸별 셔플된 매칭 정보를 임시 저장 (메모리 캐시)
+const shuffleCache = new Map();
+
 /**
  * 게임 시작 가능 여부 확인
  */
@@ -85,7 +88,89 @@ function getCannotStartReasons(totalPlayers, readyPlayers, notReadyPlayers) {
 }
 
 /**
- * 토너먼트 시작 (플레이어 셔플 및 매칭)
+ * 매칭 셔플 (미리보기 생성)
+ * 호스트만 호출 가능, 여러 번 호출하여 다시 셔플 가능
+ */
+export const shuffleMatches = async (userId, roomId, prismaClient) => {
+  const prisma = prismaClient;
+
+  if (!Number.isInteger(roomId) || roomId <= 0) {
+    throw new Error("Invalid room ID");
+  }
+
+  // 룸과 플레이어 정보 조회
+  const room = await prisma.gameRoom.findUnique({
+    where: { id: roomId },
+    include: {
+      players: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              nickname: true,
+              username: true,
+            },
+          },
+        },
+        orderBy: {
+          joinedAt: "asc",
+        },
+      },
+    },
+  });
+
+  if (!room) {
+    throw new RoomNotFoundError();
+  }
+
+  // 호스트 권한 확인
+  if (room.hostId !== userId) {
+    throw new Error("Only the host can shuffle matches");
+  }
+
+  if (room.isClosed) {
+    throw new Error("Tournament has already started");
+  }
+
+  // 최소 플레이어 수 확인
+  if (room.players.length < 2) {
+    throw new Error("Need at least 2 players to create matches");
+  }
+
+  // 토너먼트 데이터 생성 (셔플)
+  const tournamentData = createTournamentData(room.players);
+
+  // 캐시에 저장 (토너먼트 시작 시 사용)
+  shuffleCache.set(roomId, {
+    data: tournamentData,
+    createdAt: new Date(),
+    playerCount: room.players.length,
+    playerIds: room.players
+      .map(p => p.userId)
+      .sort()
+      .join(","),
+  });
+
+  return {
+    success: true,
+    data: {
+      roomId,
+      tournament: tournamentData,
+      message: "Matches shuffled. Call start tournament API to begin the game.",
+      canReshuffle: true,
+    },
+  };
+};
+
+/**
+ * 셔플 캐시 삭제 (룸 삭제 시 호출)
+ */
+export const clearShuffleCache = roomId => {
+  shuffleCache.delete(roomId);
+};
+
+/**
+ * 토너먼트 시작 (기존 셔플 결과 사용)
  */
 export const startTournament = async (userId, roomId, prismaClient) => {
   const prisma = prismaClient;
@@ -135,8 +220,28 @@ export const startTournament = async (userId, roomId, prismaClient) => {
     throw new Error(`Cannot start tournament: ${reasons}`);
   }
 
-  // 토너먼트 데이터 생성
-  const tournamentData = createTournamentData(room.players);
+  // 캐시된 셔플 데이터 확인
+  const cached = shuffleCache.get(roomId);
+  let tournamentData;
+
+  if (cached) {
+    // 플레이어 구성이 변경되었는지 확인
+    const currentPlayerIds = room.players
+      .map(p => p.userId)
+      .sort()
+      .join(",");
+
+    if (cached.playerIds === currentPlayerIds) {
+      // 캐시된 데이터 사용
+      tournamentData = cached.data;
+    } else {
+      // 플레이어 변경됨 - 새로 셔플
+      tournamentData = createTournamentData(room.players);
+    }
+  } else {
+    // 셔플 안 함 - 새로 셔플
+    tournamentData = createTournamentData(room.players);
+  }
 
   // 룸 상태를 게임 진행중으로 변경
   const updatedRoom = await prisma.gameRoom.update({
@@ -165,6 +270,9 @@ export const startTournament = async (userId, roomId, prismaClient) => {
       },
     },
   });
+
+  // 캐시 삭제
+  shuffleCache.delete(roomId);
 
   // TODO: 향후 토너먼트 브라켓을 데이터베이스에 저장할 수 있음
   // await saveTournamentBracket(roomId, tournamentData.matches, prisma);

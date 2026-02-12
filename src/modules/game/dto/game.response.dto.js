@@ -194,6 +194,40 @@ export const checkGameStartResponseSchema = {
   }),
 };
 
+// 매칭 셔플 응답 스키마
+export const shuffleMatchesResponseSchema = {
+  200: createSuccessResponseSchema(200, "매칭 셔플 성공", {
+    type: "object",
+    properties: {
+      roomId: { type: "integer" },
+      tournament: {
+        type: "object",
+        properties: {
+          shuffledPlayers: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                userId: { type: "integer" },
+                nickname: { type: "string" },
+                username: { type: "string" },
+              },
+            },
+          },
+          matches: {
+            type: "array",
+            items: tournamentMatchSchema,
+          },
+          totalRounds: { type: "integer" },
+          playersCount: { type: "integer" },
+        },
+      },
+      message: { type: "string" },
+      canReshuffle: { type: "boolean" },
+    },
+  }),
+};
+
 // 토너먼트 시작 응답 스키마
 export const startTournamentResponseSchema = {
   200: createSuccessResponseSchema(200, "토너먼트 시작 성공", {

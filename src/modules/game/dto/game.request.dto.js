@@ -136,6 +136,21 @@ export const checkGameStartRequestSchema = {
   },
 };
 
+// 매칭 셔플 파라미터 스키마
+export const shuffleMatchesRequestSchema = {
+  params: {
+    type: "object",
+    required: ["roomId"],
+    properties: {
+      roomId: {
+        type: "integer",
+        minimum: 1,
+        description: "Game room ID to shuffle matches",
+      },
+    },
+  },
+};
+
 // 토너먼트 시작 파라미터 스키마
 export const startTournamentRequestSchema = {
   params: {

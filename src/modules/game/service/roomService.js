@@ -50,7 +50,7 @@ export const createGameRoom = async (userId, data, prismaClient) => {
     data: {
       userId,
       roomId: room.id,
-      isReady: false, // 호스트는 기본적으로 준비 상태가 아님
+      isReady: true, // 호스트의 준비 상태는 불필요함. 02-11 논의 내용
     },
   });
 

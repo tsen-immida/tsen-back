@@ -7,6 +7,7 @@ import {
   leaveGameRoomSchema,
   toggleReadySchema,
   checkGameStartSchema,
+  shuffleMatchesSchema,
   startTournamentSchema,
 } from "#modules/game/dto/game.dto.js";
 import { authenticateToken } from "#shared/middlewares/auth.js";
@@ -51,6 +52,13 @@ export default async function gameRoutes(fastify, options) {
     "/rooms/:roomId/start-check",
     { schema: checkGameStartSchema, preHandler: authenticateToken },
     gameController.checkGameStart,
+  );
+
+  // 매칭 셔플: POST /v1/game/rooms/:roomId/shuffle
+  fastify.post(
+    "/rooms/:roomId/shuffle",
+    { schema: shuffleMatchesSchema, preHandler: authenticateToken },
+    gameController.shuffleMatches,
   );
 
   // 토너먼트 시작: POST /v1/game/rooms/:roomId/start
