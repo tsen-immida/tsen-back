@@ -57,6 +57,15 @@ export const checkGameStartErrorResponses = {
   500: commonErrorResponses[500],
 };
 
+// 매칭 셔플 에러 응답
+export const shuffleMatchesErrorResponses = {
+  400: validationErrorResponse,
+  401: commonErrorResponses[401],
+  403: commonErrorResponses[403], // NOT_HOST
+  404: commonErrorResponses[404], // ROOM_NOT_FOUND
+  500: commonErrorResponses[500],
+};
+
 // 토너먼트 시작 에러 응답
 export const startTournamentErrorResponses = {
   400: validationErrorResponse,

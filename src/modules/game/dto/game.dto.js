@@ -9,6 +9,7 @@ import {
   leaveGameRoomRequestSchema,
   toggleReadyRequestSchema,
   checkGameStartRequestSchema,
+  shuffleMatchesRequestSchema,
   startTournamentRequestSchema,
 } from "./game.request.dto.js";
 
@@ -20,6 +21,7 @@ import {
   leaveGameRoomResponseSchema,
   toggleReadyResponseSchema,
   checkGameStartResponseSchema,
+  shuffleMatchesResponseSchema,
   startTournamentResponseSchema,
 } from "./game.response.dto.js";
 
@@ -31,6 +33,7 @@ import {
   leaveGameRoomErrorResponses,
   toggleReadyErrorResponses,
   checkGameStartErrorResponses,
+  shuffleMatchesErrorResponses,
   startTournamentErrorResponses,
 } from "./game.error.dto.js";
 
@@ -113,6 +116,18 @@ export const checkGameStartSchema = {
   response: {
     ...checkGameStartResponseSchema,
     ...checkGameStartErrorResponses,
+  },
+};
+
+// 매칭 셔플 스키마
+export const shuffleMatchesSchema = {
+  description: "매칭 셔플 (미리보기)",
+  tags: ["Game"],
+  security: [{ bearerAuth: [] }],
+  ...shuffleMatchesRequestSchema,
+  response: {
+    ...shuffleMatchesResponseSchema,
+    ...shuffleMatchesErrorResponses,
   },
 };
 

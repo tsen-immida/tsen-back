@@ -8,8 +8,8 @@ CREATE TABLE `users` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
     `twoFactorEnabled` BOOLEAN NOT NULL DEFAULT false,
-    `twoFactorSecret` VARCHAR(191) NULL,
-    `backupCodes` VARCHAR(191) NULL,
+    `twoFactorSecret` TEXT NULL,
+    `backupCodes` TEXT NULL,
 
     UNIQUE INDEX `users_email_key`(`email`),
     UNIQUE INDEX `users_username_key`(`username`),
@@ -22,6 +22,7 @@ CREATE TABLE `users` (
 CREATE TABLE `game_rooms` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `hostId` INTEGER NOT NULL,
+    `roomName` VARCHAR(100) NOT NULL,
     `maxUser` INTEGER NOT NULL DEFAULT 8,
     `isPublic` BOOLEAN NOT NULL DEFAULT true,
     `password` VARCHAR(191) NULL,

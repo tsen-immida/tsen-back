@@ -1,6 +1,7 @@
-import healthRoutes from "./health.js";
-import authRoutes from "./auth.js";
-import gameRoutes from "./game.js";
-import userRoutes from "./user.js";
+import healthRoutes from "#modules/health/healthRoute.js";
+import authRoutes from "#modules/auth/authRoute.js";
+import gameRoutes from "#modules/game/gameRoute.js";
+import userRoutes from "#modules/user/userRoute.js";
+import friendRoutes from "#modules/friend/friendRoute.js";
 
-export { healthRoutes, authRoutes, gameRoutes, userRoutes };
+export { healthRoutes, authRoutes, gameRoutes, userRoutes, friendRoutes };

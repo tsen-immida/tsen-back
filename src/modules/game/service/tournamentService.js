@@ -1,7 +1,59 @@
 /**
  * Tournament Service - 토너먼트 관련 서비스
  */
-import { RoomNotFoundError } from "../../../shared/errors/index.js";
+import { RoomNotFoundError } from "#shared/errors/index.js";
+
+// 룸별 셔플된 매칭 정보를 임시 저장 (메모리 캐시)
+const shuffleCache = new Map();
+
+// 캐시 설정
+const CACHE_CONFIG = {
+  MAX_SIZE: 1000, // 최대 캐시 항목 수
+  TTL_MS: 30 * 60 * 1000, // 30분 TTL
+  CLEANUP_INTERVAL_MS: 5 * 60 * 1000, // 5분마다 정리
+};
+
+/**
+ * 만료된 캐시 항목 정리
+ */
+const cleanupExpiredCache = () => {
+  const now = Date.now();
+  for (const [roomId, cached] of shuffleCache.entries()) {
+    if (now - cached.createdAt.getTime() > CACHE_CONFIG.TTL_MS) {
+      shuffleCache.delete(roomId);
+    }
+  }
+};
+
+// 주기적으로 만료된 캐시 정리
+const cleanupInterval = setInterval(cleanupExpiredCache, CACHE_CONFIG.CLEANUP_INTERVAL_MS);
+
+// 프로세스 종료 시 인터벌 정리
+if (typeof process !== "undefined") {
+  process.on("exit", () => clearInterval(cleanupInterval));
+}
+
+/**
+ * 캐시 크기 제한 적용 (LRU 방식으로 가장 오래된 항목 제거)
+ */
+const enforceCacheSizeLimit = () => {
+  if (shuffleCache.size >= CACHE_CONFIG.MAX_SIZE) {
+    // 가장 오래된 항목 찾아서 제거
+    let oldestRoomId = null;
+    let oldestTime = Infinity;
+
+    for (const [roomId, cached] of shuffleCache.entries()) {
+      if (cached.createdAt.getTime() < oldestTime) {
+        oldestTime = cached.createdAt.getTime();
+        oldestRoomId = roomId;
+      }
+    }
+
+    if (oldestRoomId !== null) {
+      shuffleCache.delete(oldestRoomId);
+    }
+  }
+};
 
 /**
  * 게임 시작 가능 여부 확인
@@ -85,7 +137,92 @@ function getCannotStartReasons(totalPlayers, readyPlayers, notReadyPlayers) {
 }
 
 /**
- * 토너먼트 시작 (플레이어 셔플 및 매칭)
+ * 매칭 셔플 (미리보기 생성)
+ * 호스트만 호출 가능, 여러 번 호출하여 다시 셔플 가능
+ */
+export const shuffleMatches = async (userId, roomId, prismaClient) => {
+  const prisma = prismaClient;
+
+  if (!Number.isInteger(roomId) || roomId <= 0) {
+    throw new Error("Invalid room ID");
+  }
+
+  // 룸과 플레이어 정보 조회
+  const room = await prisma.gameRoom.findUnique({
+    where: { id: roomId },
+    include: {
+      players: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              nickname: true,
+              username: true,
+            },
+          },
+        },
+        orderBy: {
+          joinedAt: "asc",
+        },
+      },
+    },
+  });
+
+  if (!room) {
+    throw new RoomNotFoundError();
+  }
+
+  // 호스트 권한 확인
+  if (room.hostId !== userId) {
+    throw new Error("Only the host can shuffle matches");
+  }
+
+  if (room.isClosed) {
+    throw new Error("Tournament has already started");
+  }
+
+  // 최소 플레이어 수 확인
+  if (room.players.length < 2) {
+    throw new Error("Need at least 2 players to create matches");
+  }
+
+  // 토너먼트 데이터 생성 (셔플)
+  const tournamentData = createTournamentData(room.players);
+
+  // 캐시 크기 제한 적용 (새 항목 추가 전에 확인)
+  enforceCacheSizeLimit();
+
+  // 캐시에 저장 (토너먼트 시작 시 사용)
+  shuffleCache.set(roomId, {
+    data: tournamentData,
+    createdAt: new Date(),
+    playerCount: room.players.length,
+    playerIds: room.players
+      .map(p => p.userId)
+      .sort()
+      .join(","),
+  });
+
+  return {
+    success: true,
+    data: {
+      roomId,
+      tournament: tournamentData,
+      message: "Matches shuffled. Call start tournament API to begin the game.",
+      canReshuffle: true,
+    },
+  };
+};
+
+/**
+ * 셔플 캐시 삭제 (룸 삭제 시 호출)
+ */
+export const clearShuffleCache = roomId => {
+  shuffleCache.delete(roomId);
+};
+
+/**
+ * 토너먼트 시작 (기존 셔플 결과 사용)
  */
 export const startTournament = async (userId, roomId, prismaClient) => {
   const prisma = prismaClient;
@@ -135,8 +272,31 @@ export const startTournament = async (userId, roomId, prismaClient) => {
     throw new Error(`Cannot start tournament: ${reasons}`);
   }
 
-  // 토너먼트 데이터 생성
-  const tournamentData = createTournamentData(room.players);
+  // 캐시된 셔플 데이터 확인
+  const cached = shuffleCache.get(roomId);
+  let tournamentData;
+
+  if (cached) {
+    // TTL 검증
+    const isCacheExpired = Date.now() - cached.createdAt.getTime() > CACHE_CONFIG.TTL_MS;
+
+    // 플레이어 구성이 변경되었는지 확인
+    const currentPlayerIds = room.players
+      .map(p => p.userId)
+      .sort()
+      .join(",");
+
+    if (!isCacheExpired && cached.playerIds === currentPlayerIds) {
+      // 캐시된 데이터 사용
+      tournamentData = cached.data;
+    } else {
+      // 캐시 만료 또는 플레이어 변경됨 - 새로 셔플
+      tournamentData = createTournamentData(room.players);
+    }
+  } else {
+    // 셔플 안 함 - 새로 셔플
+    tournamentData = createTournamentData(room.players);
+  }
 
   // 룸 상태를 게임 진행중으로 변경
   const updatedRoom = await prisma.gameRoom.update({
@@ -165,6 +325,9 @@ export const startTournament = async (userId, roomId, prismaClient) => {
       },
     },
   });
+
+  // 캐시 삭제
+  shuffleCache.delete(roomId);
 
   // TODO: 향후 토너먼트 브라켓을 데이터베이스에 저장할 수 있음
   // await saveTournamentBracket(roomId, tournamentData.matches, prisma);
@@ -224,7 +387,7 @@ function shuffleArray(array) {
 function createTournamentMatches(players) {
   const matches = [];
   let matchIdCounter = 1;
-  
+
   // 입력 배열을 복사하여 원본을 보존
   const playersCopy = [...players];
 
@@ -293,50 +456,3 @@ async function saveTournamentBracket(roomId, matches, prisma) {
   //   });
   // }
 }
-
-/**
- * 토너먼트 상태 조회
- */
-export const getTournamentStatus = async (roomId, prismaClient) => {
-  const prisma = prismaClient;
-
-  if (!Number.isInteger(roomId) || roomId <= 0) {
-    throw new Error("Invalid room ID");
-  }
-
-  const room = await prisma.gameRoom.findUnique({
-    where: { id: roomId },
-    include: {
-      host: {
-        select: {
-          nickname: true,
-          username: true,
-        },
-      },
-      players: {
-        include: {
-          user: {
-            select: {
-              id: true,
-              nickname: true,
-              username: true,
-            },
-          },
-        },
-      },
-    },
-  });
-
-  if (!room) {
-    throw new RoomNotFoundError();
-  }
-
-  return {
-    success: true,
-    data: {
-      room,
-      tournamentStatus: room.isClosed ? "started" : "waiting",
-      canStart: !room.isClosed,
-    },
-  };
-};

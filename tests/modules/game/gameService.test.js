@@ -56,6 +56,7 @@ describe("Game Service", () => {
       testUser1 = await validateTestUser(prisma, testUser1);
 
       const roomData = {
+        roomName: "Test Public Room",
         maxUser: 4,
         isPublic: true,
       };
@@ -65,6 +66,7 @@ describe("Game Service", () => {
       expect(result.success).toBe(true);
       expect(result.data.room).toBeDefined();
       expect(result.data.room.hostId).toBe(testUser1.id);
+      expect(result.data.room.roomName).toBe("Test Public Room");
       expect(result.data.room.maxUser).toBe(4);
       expect(result.data.room.isPublic).toBe(true);
       expect(result.data.room.isClosed).toBe(false);
@@ -75,6 +77,7 @@ describe("Game Service", () => {
       testUser1 = await validateTestUser(prisma, testUser1);
 
       const roomData = {
+        roomName: "Test Private Room",
         maxUser: 2,
         isPublic: false,
         password: "secret123",
@@ -98,6 +101,7 @@ describe("Game Service", () => {
       testUser1 = await validateTestUser(prisma, testUser1);
 
       const roomData = {
+        roomName: "Test Room for Host",
         maxUser: 4,
         isPublic: true,
       };

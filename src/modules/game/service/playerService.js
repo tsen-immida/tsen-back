@@ -10,6 +10,7 @@ import {
   UserAlreadyInRoomError,
   PlayerNotInRoomError,
 } from "../../../shared/errors/index.js";
+import { clearShuffleCache } from "./tournamentService.js";
 
 /**
  * 게임 룸 참가
@@ -181,7 +182,9 @@ async function handleHostLeave(userId, roomId, room, prisma) {
     return {
       success: true,
       message: "Successfully left the room and transferred host privileges",
-      newHostId: newHost.userId,
+      data: {
+        newHostId: newHost.userId,
+      },
     };
   } else {
     // 호스트 혼자 있으면 룸과 관련된 모든 데이터 삭제
@@ -190,7 +193,9 @@ async function handleHostLeave(userId, roomId, room, prisma) {
     return {
       success: true,
       message: "Successfully left the room and the room has been deleted",
-      roomDeleted: true,
+      data: {
+        roomDeleted: true,
+      },
     };
   }
 }
@@ -199,6 +204,9 @@ async function handleHostLeave(userId, roomId, room, prisma) {
  * 룸과 관련된 모든 데이터를 완전히 삭제
  */
 async function deleteRoomCompletely(roomId, prisma) {
+  // 셔플 캐시 정리
+  clearShuffleCache(roomId);
+
   await prisma.$transaction(async tx => {
     // 1. 플레이어 삭제
     await tx.player.deleteMany({
@@ -278,42 +286,6 @@ export const toggleReady = async (userId, roomId, prismaClient) => {
       isReady: updatedPlayer.isReady,
       userId,
       roomId,
-    },
-  };
-};
-
-/**
- * 룸의 모든 플레이어 정보 조회
- */
-export const getRoomPlayers = async (roomId, prismaClient) => {
-  const prisma = prismaClient;
-
-  if (!Number.isInteger(roomId) || roomId <= 0) {
-    throw new Error("Invalid room ID");
-  }
-
-  const players = await prisma.player.findMany({
-    where: { roomId },
-    include: {
-      user: {
-        select: {
-          id: true,
-          nickname: true,
-          username: true,
-        },
-      },
-    },
-    orderBy: {
-      joinedAt: "asc",
-    },
-  });
-
-  return {
-    success: true,
-    data: {
-      players,
-      totalPlayers: players.length,
-      readyPlayers: players.filter(p => p.isReady).length,
     },
   };
 };

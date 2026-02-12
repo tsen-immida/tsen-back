@@ -1,4 +1,4 @@
-import { authController, twoFactorController } from "../modules/auth/index.js";
+import { authController, twoFactorController } from "./index.js";
 import {
   signupSchema,
   signinSchema,
@@ -6,14 +6,14 @@ import {
   updateProfileSchema,
   getProfileSchema,
   signoutSchema,
-} from "../modules/auth/dto/auth.dto.js";
+} from "./dto/auth.dto.js";
 import {
   twoFactorTokenSchema,
   twoFactorVerifySchema,
   twoFactorSetupSchema,
   regenerateBackupCodesSchema,
-} from "../modules/auth/dto/twoFactor.dto.js";
-import { authenticateToken } from "../middlewares/auth.js";
+} from "./dto/twoFactor.dto.js";
+import { authenticateToken } from "#shared/middlewares/auth.js";
 
 export default async function authRoutes(fastify, options) {
   // 로그인 관련 라우트들

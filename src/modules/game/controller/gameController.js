@@ -1,7 +1,8 @@
-import * as roomService from "../service/roomService.js";
-import * as playerService from "../service/playerService.js";
-import * as tournamentService from "../service/tournamentService.js";
-import { getWebSocketEventService } from "../service/websocketEventService.js";
+import * as roomService from "#modules/game/service/roomService.js";
+import * as playerService from "#modules/game/service/playerService.js";
+import * as tournamentService from "#modules/game/service/tournamentService.js";
+import { getWebSocketEventService } from "#modules/game/service/websocketEventService.js";
+import { sendServiceResponse, createErrorResponse, sendResponse } from "#shared/index.js";
 
 /**
  * 게임 룸 생성
@@ -17,7 +18,7 @@ export const createGameRoom = async (request, reply) => {
       wsService.notifyRoomCreated(result.data.room, request.log.error);
     }
 
-    return reply.code(201).send(result);
+    return sendServiceResponse(reply, result, 201);
   } catch (error) {
     request.log.error(`Failed to create game room: ${error.message}`);
     throw error; // Fastify 에러 핸들러로 전파
@@ -30,7 +31,7 @@ export const createGameRoom = async (request, reply) => {
 export const getGameRoomList = async (request, reply) => {
   try {
     const result = await roomService.getGameRoomList(request.query, request.server.prisma);
-    return reply.code(200).send(result);
+    return sendServiceResponse(reply, result, 200);
   } catch (error) {
     throw error; // Fastify 에러 핸들러로 전파
   }
@@ -43,7 +44,7 @@ export const getGameRoomDetail = async (request, reply) => {
   try {
     const { roomId } = request.params;
     const result = await roomService.getGameRoomDetail(parseInt(roomId), request.server.prisma);
-    return reply.code(200).send(result);
+    return sendServiceResponse(reply, result, 200);
   } catch (error) {
     throw error; // Fastify 에러 핸들러로 전파
   }
@@ -59,16 +60,13 @@ export const joinGameRoom = async (request, reply) => {
     const roomIdNum = parseInt(roomId);
 
     if (!roomIdNum || isNaN(roomIdNum)) {
-      return reply.code(400).send({
-        success: false,
-        message: "Invalid room ID",
-      });
+      return sendResponse(reply, createErrorResponse("Invalid room ID", 400, "INVALID_ROOM_ID"));
     }
 
     const result = await playerService.joinGameRoom(userId, roomIdNum, request.body, request.server.prisma);
 
     // API 응답을 먼저 전송
-    const response = reply.code(200).send(result);
+    const response = sendServiceResponse(reply, result, 200);
 
     // WebSocket으로 플레이어 참가 알림 (API 응답 후에 실행하여 순서 보장)
     const wsService = getWebSocketEventService(request);
@@ -114,7 +112,7 @@ export const leaveGameRoom = async (request, reply) => {
       }, 100);
     }
 
-    return reply.code(200).send(result);
+    return sendServiceResponse(reply, result, 200);
   } catch (error) {
     throw error; // Fastify 에러 핸들러로 전파
   }
@@ -156,7 +154,7 @@ export const toggleReady = async (request, reply) => {
       }, 100); // 100ms 지연으로 API 응답 완료 후 전송 보장
     }
 
-    return reply.code(200).send(result);
+    return sendServiceResponse(reply, result, 200);
   } catch (error) {
     throw error; // Fastify 에러 핸들러로 전파
   }
@@ -170,9 +168,37 @@ export const checkGameStart = async (request, reply) => {
     const { roomId } = request.params;
     const result = await tournamentService.checkGameStartReady(parseInt(roomId), request.server.prisma);
 
-    return reply.code(200).send(result);
+    return sendServiceResponse(reply, result, 200);
   } catch (error) {
     throw error; // Fastify 에러 핸들러로 전파
+  }
+};
+
+/**
+ * 매칭 셔플
+ */
+export const shuffleMatches = async (request, reply) => {
+  try {
+    const userId = request.user.userId;
+    const { roomId } = request.params;
+    const roomIdNum = parseInt(roomId);
+
+    if (!roomIdNum || isNaN(roomIdNum)) {
+      return sendResponse(reply, createErrorResponse("Invalid room ID", 400, "INVALID_ROOM_ID"));
+    }
+
+    const result = await tournamentService.shuffleMatches(userId, roomIdNum, request.server.prisma);
+
+    // WebSocket으로 셔플 결과 브로드캐스트
+    const wsService = getWebSocketEventService(request);
+    if (wsService) {
+      wsService.notifyMatchesShuffled(roomIdNum, result.data.tournament, request.log.error);
+    }
+
+    return sendServiceResponse(reply, result, 200);
+  } catch (error) {
+    request.log.error(`Failed to shuffle matches for room ${request.params.roomId}: ${error.message}`);
+    throw error;
   }
 };
 
@@ -186,16 +212,13 @@ export const startTournament = async (request, reply) => {
     const roomIdNum = parseInt(roomId);
 
     if (!roomIdNum || isNaN(roomIdNum)) {
-      return reply.code(400).send({
-        success: false,
-        message: "Invalid room ID",
-      });
+      return sendResponse(reply, createErrorResponse("Invalid room ID", 400, "INVALID_ROOM_ID"));
     }
 
     const result = await tournamentService.startTournament(userId, roomIdNum, request.server.prisma);
 
     // API 응답을 먼저 전송
-    const response = reply.code(200).send(result);
+    const response = sendServiceResponse(reply, result, 200);
 
     // WebSocket으로 토너먼트 시작 알림
     const wsService = getWebSocketEventService(request);

@@ -61,12 +61,6 @@ export class UsernameAlreadyExistsError extends ConflictError {
   }
 }
 
-export class NicknameAlreadyExistsError extends ConflictError {
-  constructor() {
-    super("Nickname already exists", "NICKNAME_ALREADY_EXISTS");
-  }
-}
-
 export class UserNotFoundError extends NotFoundError {
   constructor() {
     super("User not found", "USER_NOT_FOUND");
@@ -113,12 +107,6 @@ export class TwoFactorAlreadyEnabledError extends ConflictError {
 export class InvalidTwoFactorTokenError extends AuthError {
   constructor() {
     super("Invalid two-factor authentication token", "INVALID_TWO_FACTOR_TOKEN");
-  }
-}
-
-export class InvalidBackupCodeError extends AuthError {
-  constructor() {
-    super("Invalid backup code", "INVALID_BACKUP_CODE");
   }
 }
 

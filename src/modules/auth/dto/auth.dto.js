@@ -1,4 +1,29 @@
-import { commonErrorResponses, validationErrorResponse, createErrorResponse } from "../../../shared/dto/error.dto.js";
+import {
+  commonErrorResponses,
+  validationErrorResponse,
+  createErrorResponse,
+  createSuccessResponseSchema,
+} from "#shared/dto/error.dto.js";
+
+// 사용자 정보 스키마 (재사용)
+const userSchema = {
+  type: "object",
+  properties: {
+    id: { type: "integer" },
+    email: { type: "string" },
+    username: { type: "string" },
+    nickname: { type: "string" },
+  },
+};
+
+// 토큰 정보 스키마 (재사용)
+const tokensSchema = {
+  type: "object",
+  properties: {
+    accessToken: { type: "string" },
+    refreshToken: { type: "string" },
+  },
+};
 
 // 회원가입 요청 스키마
 export const signupSchema = {
@@ -34,35 +59,14 @@ export const signupSchema = {
     },
   },
   response: {
-    201: {
-      description: "회원가입 성공",
+    201: createSuccessResponseSchema(201, "회원가입 성공", {
       type: "object",
       properties: {
-        success: { type: "boolean" },
-        data: {
-          type: "object",
-          properties: {
-            user: {
-              type: "object",
-              properties: {
-                id: { type: "integer" },
-                email: { type: "string" },
-                username: { type: "string" },
-                nickname: { type: "string" },
-                createdAt: { type: "string", format: "date-time" },
-              },
-            },
-            tokens: {
-              type: "object",
-              properties: {
-                accessToken: { type: "string" },
-                refreshToken: { type: "string" },
-              },
-            },
-          },
-        },
+        user: userSchema,
+        tokens: tokensSchema,
+        expiresIn: { type: "integer", description: "액세스 토큰 만료 시간(초)" },
       },
-    },
+    }),
     400: validationErrorResponse,
     409: createErrorResponse(409, "이미 존재하는 사용자", "USER_ALREADY_EXISTS", "User already exists"),
   },
@@ -88,64 +92,14 @@ export const signinSchema = {
     },
   },
   response: {
-    200: {
-      description: "로그인 성공 또는 2FA 필요",
-      oneOf: [
-        {
-          description: "일반 로그인 성공",
-          type: "object",
-          properties: {
-            success: { type: "boolean", example: true },
-            data: {
-              type: "object",
-              properties: {
-                user: {
-                  type: "object",
-                  properties: {
-                    id: { type: "integer" },
-                    email: { type: "string" },
-                    username: { type: "string" },
-                    nickname: { type: "string" },
-                  },
-                },
-                tokens: {
-                  type: "object",
-                  properties: {
-                    accessToken: { type: "string" },
-                    refreshToken: { type: "string" },
-                  },
-                },
-              },
-            },
-          },
-        },
-        {
-          description: "2FA 인증 필요",
-          type: "object",
-          properties: {
-            success: { type: "boolean", example: false },
-            requiresTwoFactor: { type: "boolean", example: true },
-            tempToken: {
-              type: "string",
-              description: "2FA 인증을 위한 임시 토큰",
-              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-            },
-            message: {
-              type: "string",
-              example: "Two-factor authentication required",
-            },
-            code: {
-              type: "string",
-              example: "TWO_FACTOR_REQUIRED",
-            },
-            statusCode: {
-              type: "integer",
-              example: 401,
-            },
-          },
-        },
-      ],
-    },
+    200: createSuccessResponseSchema(200, "로그인 성공", {
+      type: "object",
+      properties: {
+        user: userSchema,
+        tokens: tokensSchema,
+        expiresIn: { type: "integer", description: "액세스 토큰 만료 시간(초)" },
+      },
+    }),
     401: {
       description: "인증 실패 또는 2FA 필요",
       oneOf: [
@@ -159,20 +113,10 @@ export const signinSchema = {
             tempToken: {
               type: "string",
               description: "2FA 인증을 위한 임시 토큰",
-              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
             },
-            message: {
-              type: "string",
-              example: "Two-factor authentication required",
-            },
-            code: {
-              type: "string",
-              example: "TWO_FACTOR_REQUIRED",
-            },
-            statusCode: {
-              type: "integer",
-              example: 401,
-            },
+            message: { type: "string", example: "Two-factor authentication required" },
+            code: { type: "string", example: "TWO_FACTOR_REQUIRED" },
+            statusCode: { type: "integer", example: 401 },
           },
         },
       ],
@@ -196,34 +140,14 @@ export const refreshSchema = {
     },
   },
   response: {
-    200: {
-      description: "토큰 갱신 성공",
+    200: createSuccessResponseSchema(200, "토큰 갱신 성공", {
       type: "object",
       properties: {
-        success: { type: "boolean" },
-        data: {
-          type: "object",
-          properties: {
-            user: {
-              type: "object",
-              properties: {
-                id: { type: "integer" },
-                email: { type: "string" },
-                username: { type: "string" },
-                nickname: { type: "string" },
-              },
-            },
-            tokens: {
-              type: "object",
-              properties: {
-                accessToken: { type: "string" },
-                refreshToken: { type: "string" },
-              },
-            },
-          },
-        },
+        user: userSchema,
+        tokens: tokensSchema,
+        expiresIn: { type: "integer", description: "액세스 토큰 만료 시간(초)" },
       },
-    },
+    }),
     401: createErrorResponse(
       401,
       "유효하지 않은 리프레시 토큰",
@@ -257,28 +181,21 @@ export const updateProfileSchema = {
     },
   },
   response: {
-    200: {
-      description: "프로필 수정 성공",
+    200: createSuccessResponseSchema(200, "프로필 수정 성공", {
       type: "object",
       properties: {
-        success: { type: "boolean" },
-        data: {
+        user: {
           type: "object",
           properties: {
-            user: {
-              type: "object",
-              properties: {
-                id: { type: "integer" },
-                email: { type: "string" },
-                username: { type: "string" },
-                nickname: { type: "string" },
-                updatedAt: { type: "string", format: "date-time" },
-              },
-            },
+            id: { type: "integer" },
+            email: { type: "string" },
+            username: { type: "string" },
+            nickname: { type: "string" },
+            updatedAt: { type: "string", format: "date-time" },
           },
         },
       },
-    },
+    }),
     401: commonErrorResponses[401],
     400: commonErrorResponses[400],
   },
@@ -290,30 +207,23 @@ export const getProfileSchema = {
   tags: ["Auth"],
   security: [{ bearerAuth: [] }],
   response: {
-    200: {
-      description: "프로필 조회 성공",
+    200: createSuccessResponseSchema(200, "프로필 조회 성공", {
       type: "object",
       properties: {
-        success: { type: "boolean" },
-        data: {
+        user: {
           type: "object",
           properties: {
-            user: {
-              type: "object",
-              properties: {
-                id: { type: "integer" },
-                email: { type: "string" },
-                username: { type: "string" },
-                nickname: { type: "string" },
-                twoFactorEnabled: { type: "boolean" },
-                createdAt: { type: "string", format: "date-time" },
-                updatedAt: { type: "string", format: "date-time" },
-              },
-            },
+            id: { type: "integer" },
+            email: { type: "string" },
+            username: { type: "string" },
+            nickname: { type: "string" },
+            twoFactorEnabled: { type: "boolean" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
           },
         },
       },
-    },
+    }),
     401: commonErrorResponses[401],
   },
 };
@@ -324,19 +234,10 @@ export const signoutSchema = {
   tags: ["Auth"],
   security: [{ bearerAuth: [] }],
   response: {
-    200: {
-      description: "로그아웃 성공",
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        data: {
-          type: "object",
-          properties: {
-            message: { type: "string" },
-          },
-        },
-      },
-    },
+    200: createSuccessResponseSchema(200, "로그아웃 성공", {
+      type: "null",
+      nullable: true,
+    }),
     401: commonErrorResponses[401],
   },
 };

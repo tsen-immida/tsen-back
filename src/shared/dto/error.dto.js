@@ -27,6 +27,49 @@ export const errorResponseSchema = {
   },
 };
 
+// 공통 성공 응답 스키마의 기본 필드
+export const baseSuccessResponseProperties = {
+  success: {
+    type: "boolean",
+    example: true,
+    description: "요청 성공 여부",
+  },
+  statusCode: {
+    type: "integer",
+    description: "HTTP 상태 코드",
+  },
+  message: {
+    type: "string",
+    description: "응답 메시지",
+    example: "Success",
+  },
+  timestamp: {
+    type: "string",
+    format: "date-time",
+    description: "응답 시간",
+  },
+};
+
+/**
+ * 성공 응답 스키마 생성 헬퍼
+ * @param {number} statusCode - HTTP 상태 코드
+ * @param {string} description - 응답 설명
+ * @param {object} dataSchema - data 필드의 스키마
+ * @returns {object} 성공 응답 스키마
+ */
+export const createSuccessResponseSchema = (statusCode, description, dataSchema) => ({
+  description,
+  type: "object",
+  properties: {
+    ...baseSuccessResponseProperties,
+    statusCode: {
+      type: "integer",
+      example: statusCode,
+    },
+    data: dataSchema,
+  },
+});
+
 // 상태 코드별 에러 응답 스키마
 export const createErrorResponse = (statusCode, description, errorCode, errorMessage) => ({
   description,

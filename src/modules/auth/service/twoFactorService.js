@@ -6,17 +6,17 @@ import {
   verifyBackupCode,
   encryptSecret,
   decryptSecret,
-} from "../../../shared/utils/twoFactor.js";
-import { verifyTempToken } from "../utils/tempToken.js";
+} from "#shared/utils/twoFactor.js";
+import { verifyTempToken } from "#modules/auth/utils/tempToken.js";
 import {
   UserNotFoundError,
   TwoFactorAlreadyEnabledError,
   TwoFactorNotEnabledError,
   InvalidTwoFactorTokenError,
   InvalidCredentialsError,
-} from "../../../shared/errors/index.js";
+} from "#shared/errors/index.js";
 import { completeTwoFactorLogin } from "./authService.js";
-import { TWO_FACTOR_CONSTANTS, TWO_FACTOR_MESSAGES } from "../../../shared/utils/twoFactorConstants.js";
+import { TWO_FACTOR_CONSTANTS, TWO_FACTOR_MESSAGES } from "#shared/utils/twoFactorConstants.js";
 
 /**
  * 토큰 타입 검증 헬퍼 함수

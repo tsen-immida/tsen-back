@@ -4,6 +4,11 @@
   "description": "Tournament system backend with Fastify and MySQL",
   "type": "module",
   "main": "src/app.js",
+  "imports": {
+    "#modules/*": "./src/modules/*",
+    "#shared/*": "./src/shared/*",
+    "#routes/*": "./src/routes/*"
+  },
   "scripts": {
     "start": "node src/app.js",
     "start:local": "NODE_ENV=local node src/app.js",

@@ -1,4 +1,4 @@
-import { gameController } from "../modules/game/index.js";
+import { gameController } from "#modules/game/index.js";
 import {
   createGameRoomSchema,
   gameRoomListSchema,
@@ -7,9 +7,10 @@ import {
   leaveGameRoomSchema,
   toggleReadySchema,
   checkGameStartSchema,
+  shuffleMatchesSchema,
   startTournamentSchema,
-} from "../modules/game/dto/game.dto.js";
-import { authenticateToken } from "../middlewares/auth.js";
+} from "#modules/game/dto/game.dto.js";
+import { authenticateToken } from "#shared/middlewares/auth.js";
 
 export default async function gameRoutes(fastify, options) {
   // 게임 룸 생성: POST /v1/game/rooms
@@ -51,6 +52,13 @@ export default async function gameRoutes(fastify, options) {
     "/rooms/:roomId/start-check",
     { schema: checkGameStartSchema, preHandler: authenticateToken },
     gameController.checkGameStart,
+  );
+
+  // 매칭 셔플: POST /v1/game/rooms/:roomId/shuffle
+  fastify.post(
+    "/rooms/:roomId/shuffle",
+    { schema: shuffleMatchesSchema, preHandler: authenticateToken },
+    gameController.shuffleMatches,
   );
 
   // 토너먼트 시작: POST /v1/game/rooms/:roomId/start

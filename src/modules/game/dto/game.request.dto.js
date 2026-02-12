@@ -4,12 +4,18 @@
 export const createGameRoomRequestSchema = {
   body: {
     type: "object",
-    required: ["maxUser", "isPublic"],
+    required: ["roomName", "maxUser", "isPublic"],
     properties: {
+      roomName: {
+        type: "string",
+        minLength: 1,
+        maxLength: 100,
+        description: "Room display name",
+      },
       maxUser: {
         type: "integer",
         minimum: 2,
-        maximum: 16,
+        maximum: 8,
         description: "Maximum number of users in the room",
       },
       isPublic: {
@@ -22,6 +28,12 @@ export const createGameRoomRequestSchema = {
         maxLength: 20,
         description: "Room password (required for private rooms)",
       },
+    },
+    if: {
+      properties: { isPublic: { const: false } },
+    },
+    then: {
+      required: ["password"],
     },
   },
 };
@@ -119,6 +131,21 @@ export const checkGameStartRequestSchema = {
         type: "integer",
         minimum: 1,
         description: "Game room ID to check start readiness",
+      },
+    },
+  },
+};
+
+// 매칭 셔플 파라미터 스키마
+export const shuffleMatchesRequestSchema = {
+  params: {
+    type: "object",
+    required: ["roomId"],
+    properties: {
+      roomId: {
+        type: "integer",
+        minimum: 1,
+        description: "Game room ID to shuffle matches",
       },
     },
   },
