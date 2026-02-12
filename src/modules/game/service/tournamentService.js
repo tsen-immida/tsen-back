@@ -6,6 +6,55 @@ import { RoomNotFoundError } from "#shared/errors/index.js";
 // 룸별 셔플된 매칭 정보를 임시 저장 (메모리 캐시)
 const shuffleCache = new Map();
 
+// 캐시 설정
+const CACHE_CONFIG = {
+  MAX_SIZE: 1000, // 최대 캐시 항목 수
+  TTL_MS: 30 * 60 * 1000, // 30분 TTL
+  CLEANUP_INTERVAL_MS: 5 * 60 * 1000, // 5분마다 정리
+};
+
+/**
+ * 만료된 캐시 항목 정리
+ */
+const cleanupExpiredCache = () => {
+  const now = Date.now();
+  for (const [roomId, cached] of shuffleCache.entries()) {
+    if (now - cached.createdAt.getTime() > CACHE_CONFIG.TTL_MS) {
+      shuffleCache.delete(roomId);
+    }
+  }
+};
+
+// 주기적으로 만료된 캐시 정리
+const cleanupInterval = setInterval(cleanupExpiredCache, CACHE_CONFIG.CLEANUP_INTERVAL_MS);
+
+// 프로세스 종료 시 인터벌 정리
+if (typeof process !== "undefined") {
+  process.on("exit", () => clearInterval(cleanupInterval));
+}
+
+/**
+ * 캐시 크기 제한 적용 (LRU 방식으로 가장 오래된 항목 제거)
+ */
+const enforceCacheSizeLimit = () => {
+  if (shuffleCache.size >= CACHE_CONFIG.MAX_SIZE) {
+    // 가장 오래된 항목 찾아서 제거
+    let oldestRoomId = null;
+    let oldestTime = Infinity;
+
+    for (const [roomId, cached] of shuffleCache.entries()) {
+      if (cached.createdAt.getTime() < oldestTime) {
+        oldestTime = cached.createdAt.getTime();
+        oldestRoomId = roomId;
+      }
+    }
+
+    if (oldestRoomId !== null) {
+      shuffleCache.delete(oldestRoomId);
+    }
+  }
+};
+
 /**
  * 게임 시작 가능 여부 확인
  */
@@ -140,6 +189,9 @@ export const shuffleMatches = async (userId, roomId, prismaClient) => {
   // 토너먼트 데이터 생성 (셔플)
   const tournamentData = createTournamentData(room.players);
 
+  // 캐시 크기 제한 적용 (새 항목 추가 전에 확인)
+  enforceCacheSizeLimit();
+
   // 캐시에 저장 (토너먼트 시작 시 사용)
   shuffleCache.set(roomId, {
     data: tournamentData,
@@ -225,17 +277,20 @@ export const startTournament = async (userId, roomId, prismaClient) => {
   let tournamentData;
 
   if (cached) {
+    // TTL 검증
+    const isCacheExpired = Date.now() - cached.createdAt.getTime() > CACHE_CONFIG.TTL_MS;
+
     // 플레이어 구성이 변경되었는지 확인
     const currentPlayerIds = room.players
       .map(p => p.userId)
       .sort()
       .join(",");
 
-    if (cached.playerIds === currentPlayerIds) {
+    if (!isCacheExpired && cached.playerIds === currentPlayerIds) {
       // 캐시된 데이터 사용
       tournamentData = cached.data;
     } else {
-      // 플레이어 변경됨 - 새로 셔플
+      // 캐시 만료 또는 플레이어 변경됨 - 새로 셔플
       tournamentData = createTournamentData(room.players);
     }
   } else {

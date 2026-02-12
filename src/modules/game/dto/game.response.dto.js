@@ -141,20 +141,17 @@ export const gameRoomDetailResponseSchema = {
 
 // 게임 룸 참가 응답 스키마
 export const joinGameRoomResponseSchema = {
-  200: createSuccessResponseSchema(200, "게임 룸 참가 성공", {
-    type: "object",
-    properties: {
-      message: { type: "string" },
-    },
-  }),
+  200: createSuccessResponseSchema(200, "게임 룸 참가 성공", null),
 };
 
 // 게임 룸 나가기 응답 스키마
 export const leaveGameRoomResponseSchema = {
   200: createSuccessResponseSchema(200, "게임 룸 나가기 성공", {
     type: "object",
+    nullable: true,
     properties: {
-      message: { type: "string" },
+      newHostId: { type: "integer", description: "새 호스트 ID (호스트가 나간 경우)" },
+      roomDeleted: { type: "boolean", description: "룸 삭제 여부 (호스트 혼자 있을 때 나간 경우)" },
     },
   }),
 };
@@ -165,6 +162,8 @@ export const toggleReadyResponseSchema = {
     type: "object",
     properties: {
       isReady: { type: "boolean" },
+      userId: { type: "integer" },
+      roomId: { type: "integer" },
     },
   }),
 };

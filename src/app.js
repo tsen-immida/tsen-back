@@ -31,15 +31,12 @@ const app = Fastify({
   https: loadSslCertificates(),
   // 응답 스키마 직렬화 비활성화 - DTO는 Swagger 문서용으로만 사용
   // 실제 응답은 response.js의 sendServiceResponse가 완전히 제어
-  serializerOpts: {
-    // 스키마에 정의되지 않은 필드도 포함
-    rpiDefaults: true,
+  ajv: {
+    customOptions: {
+      removeAdditional: false, // 추가 필드를 제거하지 않음
+      useDefaults: true,
+    },
   },
-});
-
-// 응답 직렬화 기본 동작 변경 - 스키마에 없는 필드도 그대로 전달
-app.setReplySerializer((payload, statusCode) => {
-  return JSON.stringify(payload);
 });
 
 // Register CORS plugin
