@@ -1,5 +1,12 @@
 import * as oauthController from "./controller/oauthController.js";
-import { oauthCallbackSchema, getLinkedAccountsSchema, unlinkAccountSchema } from "./dto/oauth.dto.js";
+import {
+  googleOAuthStartSchema,
+  githubOAuthStartSchema,
+  fortyTwoOAuthStartSchema,
+  oauthCallbackSchema,
+  getLinkedAccountsSchema,
+  unlinkAccountSchema,
+} from "./dto/oauth.dto.js";
 import { authenticateToken } from "#shared/middlewares/auth.js";
 
 export default async function oauthRoutes(fastify, options) {

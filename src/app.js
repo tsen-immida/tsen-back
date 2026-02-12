@@ -62,7 +62,7 @@ app.register(oauthPlugin);
 // Routes registration
 app.register(healthRoutes, { prefix: "/v1" });
 app.register(authRoutes, { prefix: "/v1/auth" });
-app.register(oauthRoutes, { prefix: "/v1/auth/oauth" });
+app.register(oauthRoutes, { prefix: "/v1/oauth" });
 app.register(gameRoutes, { prefix: "/v1/game" });
 app.register(userRoutes, { prefix: "/v1/user" });
 app.register(friendRoutes, { prefix: "/v1/friend" });
