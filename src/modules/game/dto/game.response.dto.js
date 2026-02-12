@@ -188,6 +188,25 @@ export const checkGameStartResponseSchema = {
           },
         },
       },
+      notReadyPlayers: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            userId: { type: "integer" },
+            roomId: { type: "integer" },
+            isReady: { type: "boolean" },
+            joinedAt: { type: "string" },
+            user: userInfoSchema,
+          },
+        },
+      },
+      reasons: {
+        type: "array",
+        items: {
+          type: "string",
+        },
+      },
     },
   }),
 };
