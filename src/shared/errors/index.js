@@ -119,3 +119,28 @@ export class TwoFactorRequiredError extends AuthError {
 
 // 게임 관련 에러들을 별도 파일에서 import하여 re-export
 export * from "./gameErrors.js";
+
+// OAuth 관련 에러들
+export class OAuthProviderError extends ValidationError {
+  constructor(provider) {
+    super(`Unsupported OAuth provider: ${provider}`, "UNSUPPORTED_OAUTH_PROVIDER");
+  }
+}
+
+export class OAuthUserInfoError extends AppError {
+  constructor(provider, details = "") {
+    super(`Failed to fetch user info from ${provider}${details ? `: ${details}` : ""}`, 401, "OAUTH_USER_INFO_ERROR");
+  }
+}
+
+export class OAuthAccountAlreadyLinkedError extends ConflictError {
+  constructor(provider) {
+    super(`This ${provider} account is already linked to another user`, "OAUTH_ACCOUNT_ALREADY_LINKED");
+  }
+}
+
+export class OAuthAccountNotFoundError extends NotFoundError {
+  constructor(provider) {
+    super(`No ${provider} account linked`, "OAUTH_ACCOUNT_NOT_FOUND");
+  }
+}

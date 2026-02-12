@@ -35,9 +35,33 @@ model User {
   sentFriendRequests     Friend[] @relation("FriendRequester")
   receivedFriendRequests Friend[] @relation("FriendReceiver")
 
+  // OAuth accounts
+  oauthAccounts  OAuthAccount[]
+
   @@index([nickname]) // For user search by username
   @@index([createdAt]) // For ordering users by join date
   @@map("users")
+}
+
+model OAuthAccount {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  provider    String   // google, github, 42
+  providerId  String   // OAuth 프로바이더의 사용자 ID
+  accessToken String?  @db.Text
+  refreshToken String? @db.Text
+  email       String?
+  name        String?
+  picture     String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId]) // 프로바이더당 하나의 계정만 연동 가능
+  @@index([userId])
+  @@map("oauth_accounts")
 }
 
 model GameRoom {
