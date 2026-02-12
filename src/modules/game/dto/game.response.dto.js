@@ -153,9 +153,7 @@ export const joinGameRoomResponseSchema = {
 export const leaveGameRoomResponseSchema = {
   200: createSuccessResponseSchema(200, "게임 룸 나가기 성공", {
     type: "object",
-    properties: {
-      message: { type: "string" },
-    },
+    properties: {},
   }),
 };
 
