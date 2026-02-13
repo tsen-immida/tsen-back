@@ -65,7 +65,7 @@ const sendOAuthResponse = (reply, result) => {
       refreshToken: result.data.tokens.refreshToken,
       isNewUser: result.data.isNewUser,
     });
-    return reply.redirect(`${frontendUrl}/auth/oauth/callback?${params.toString()}`);
+    return reply.redirect(`${frontendUrl}/oauth/callback?${params.toString()}`);
   }
 
   // API 응답
@@ -84,7 +84,7 @@ const handleOAuthError = (reply, error, provider) => {
       provider,
       message: error.message,
     });
-    return reply.redirect(`${frontendUrl}/auth/oauth/error?${params.toString()}`);
+    return reply.redirect(`${frontendUrl}/oauth/error?${params.toString()}`);
   }
 
   reply.code(401).send({
