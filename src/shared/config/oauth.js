@@ -18,8 +18,8 @@ export const getOAuthConfig = () => {
           tokenPath: "/token",
         },
       },
-      startRedirectPath: "/v1/auth/oauth/google",
-      callbackUri: `${baseUrl}/v1/auth/oauth/google/callback`,
+      startRedirectPath: "/v1/oauth/google",
+      callbackUri: `${baseUrl}/v1/oauth/google/callback`,
       callbackUriParams: {
         access_type: "offline",
       },
@@ -39,8 +39,8 @@ export const getOAuthConfig = () => {
           tokenPath: "/login/oauth/access_token",
         },
       },
-      startRedirectPath: "/v1/auth/oauth/github",
-      callbackUri: `${baseUrl}/v1/auth/oauth/github/callback`,
+      startRedirectPath: "/v1/oauth/github",
+      callbackUri: `${baseUrl}/v1/oauth/github/callback`,
     },
     fortyTwo: {
       name: "fortyTwoOAuth2",
@@ -57,8 +57,8 @@ export const getOAuthConfig = () => {
           tokenPath: "/oauth/token",
         },
       },
-      startRedirectPath: "/v1/auth/oauth/42",
-      callbackUri: `${baseUrl}/v1/auth/oauth/42/callback`,
+      startRedirectPath: "/v1/oauth/42",
+      callbackUri: `${baseUrl}/v1/oauth/42/callback`,
     },
   };
 };
