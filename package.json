@@ -53,9 +53,11 @@
     "dotenv": "^16.3.1",
     "fastify": "^5.0.0",
     "fastify-plugin": "^5.0.0",
+    "fastify-socket.io": "^5.1.0",
     "fastify-websocket": "^4.2.2",
     "jsonwebtoken": "^9.0.3",
     "qrcode": "^1.5.4",
+    "socket.io": "^4.8.3",
     "speakeasy": "^2.0.0",
     "ws": "^8.19.0"
   },

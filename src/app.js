@@ -4,6 +4,7 @@ import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
+import fastifyIO from "fastify-socket.io";
 
 import database from "#shared/plugins/database.js";
 import socketPlugin from "#shared/plugins/socket.js";
@@ -16,6 +17,7 @@ import { corsConfig } from "#shared/config/cors.js";
 import { loadSslCertificates } from "#shared/config/ssl.js";
 import { getSwaggerConfig, getSwaggerUiConfig } from "#shared/config/swagger.js";
 import { healthRoutes, authRoutes, oauthRoutes, gameRoutes, userRoutes, friendRoutes } from "#routes/index.js";
+import { registerPongGameSocket } from "#modules/game/service/pongGameSocketHandler.js";
 
 // 환경 설정 검증
 const envValidation = validateEnvironment();
@@ -67,12 +69,22 @@ app.register(gameRoutes, { prefix: "/v1/game" });
 app.register(userRoutes, { prefix: "/v1/user" });
 app.register(friendRoutes, { prefix: "/v1/friend" });
 
+await app.register(fastifyIO, {
+  cors: {
+    origin: process.env.FRONTEND_URL,
+    methods: ["GET", "POST"],
+  },
+});
+
 const start = async () => {
   try {
     await app.listen({ port: config.port, host: config.host });
 
     // 출력용 호스트 (0.0.0.0일 때는 localhost로 표시)
     const displayHost = config.host === "0.0.0.0" ? "localhost" : config.host;
+
+    await app.ready();
+    registerPongGameSocket(app.io.of("/pong"));
 
     console.log(`HTTPS Server running on https://${displayHost}:${config.port}`);
     console.log(`Environment: ${config.environment}`);
