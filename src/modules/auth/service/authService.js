@@ -100,10 +100,11 @@ export const signin = async (email, password, prismaClient) => {
     return {
       success: false,
       requiresTwoFactor: true,
-      tempToken,
+      data: {
+        tempToken: tempToken,
+      },
       message: "Two-factor authentication required",
       code: "TWO_FACTOR_REQUIRED",
-      statusCode: 401, // 에러가 아닌 정상적인 플로우
     };
   }
 

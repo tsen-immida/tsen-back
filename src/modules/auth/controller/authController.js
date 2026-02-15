@@ -13,14 +13,8 @@ export const signin = async (request, reply) => {
   const { email, password } = request.body;
   const result = await authService.signin(email, password, request.server.prisma);
 
-  // 2FA가 필요한 경우
-  if (result.requiresTwoFactor) {
-    reply.header("content-type", "application/json");
-    return reply.code(result.statusCode || 401).send(result);
-  }
-
-  // 일반 로그인 성공
-  return sendServiceResponse(reply, result, 200);
+  // 로그인 성공
+  return result.requiresTwoFactor ? sendServiceResponse(reply, result, 202) : sendServiceResponse(reply, result, 200);
 };
 
 // 로그아웃
