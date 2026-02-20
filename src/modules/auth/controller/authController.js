@@ -58,3 +58,10 @@ export const resetPassword = async (request, reply) => {
   const result = await authService.resetPassword(token, newPassword, request.server.prisma);
   return sendServiceResponse(reply, result, 200);
 };
+
+// 회원탈퇴
+export const deleteUser = async (request, reply) => {
+  const userId = request.user.userId;
+  const result = await authService.deleteUser(userId, request.server.prisma);
+  return sendServiceResponse(reply, result, 200);
+};

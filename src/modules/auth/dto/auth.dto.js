@@ -299,3 +299,19 @@ export const resetPasswordSchema = {
     ),
   },
 };
+
+// 회원탈퇴 요청 스키마
+export const deleteUserSchema = {
+  description: "회원탈퇴 (계정 삭제)",
+  tags: ["Auth"],
+  security: [{ bearerAuth: [] }],
+  response: {
+    200: createSuccessResponseSchema(200, "회원탈퇴 성공", {
+      type: "object",
+      properties: {
+        message: { type: "string", example: "User account has been deleted" },
+      },
+    }),
+    401: commonErrorResponses[401],
+  },
+};

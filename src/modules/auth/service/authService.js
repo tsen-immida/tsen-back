@@ -333,3 +333,14 @@ export const resetPassword = async (token, newPassword, prismaClient) => {
   });
   return { success: true, message: "Password has been reset" };
 };
+
+// 회원탈퇴
+export const deleteUser = async (userId, prismaClient) => {
+  const prisma = prismaClient;
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw new UserNotFoundError();
+  }
+  await prisma.user.delete({ where: { id: userId } });
+  return { success: true, message: "User account has been deleted" };
+};
