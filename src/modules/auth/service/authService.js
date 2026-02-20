@@ -334,6 +334,24 @@ export const resetPassword = async (token, newPassword, prismaClient) => {
   return { success: true, message: "Password has been reset" };
 };
 
+export const newPassword = async (userId, currentPassword, newPassword, prismaClient) => {
+  const prisma = prismaClient;
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw new UserNotFoundError();
+  }
+  const isValidPassword = await comparePassword(currentPassword, user.password);
+  if (!isValidPassword) {
+    throw new InvalidCredentialsError("Current password is incorrect");
+  }
+  const hashedPassword = await hashPassword(newPassword);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { password: hashedPassword },
+  });
+  return { success: true, message: "Password has been updated" };
+};
+
 // 회원탈퇴
 export const deleteUser = async (userId, prismaClient) => {
   const prisma = prismaClient;

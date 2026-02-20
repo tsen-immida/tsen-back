@@ -300,6 +300,35 @@ export const resetPasswordSchema = {
   },
 };
 
+export const newPassword = {
+  description: "새 비밀번호 설정",
+  tags: ["Auth"],
+  security: [{ bearerAuth: [] }],
+  body: {
+    type: "object",
+    required: ["currentPassword", "newPassword"],
+    properties: {
+      currentPassword: {
+        type: "string",
+      },
+      newPassword: {
+        type: "string",
+        minLength: 8,
+      },
+    },
+  },
+  response: {
+    200: createSuccessResponseSchema(200, "비밀번호 변경 성공", {
+      type: "object",
+      properties: {
+        message: { type: "string", example: "Password changed successfully" },
+      },
+    }),
+    401: commonErrorResponses[401],
+    400: commonErrorResponses[400],
+  },
+};
+
 // 회원탈퇴 요청 스키마
 export const deleteUserSchema = {
   description: "회원탈퇴 (계정 삭제)",
