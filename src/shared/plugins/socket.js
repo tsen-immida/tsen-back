@@ -27,7 +27,7 @@ async function websocketPlugin(fastify) {
       timestamp: new Date().toISOString(),
     });
 
-    clients.forEach(userId => {
+    clients.forEach((userId) => {
       const client = connectedClients.get(userId);
       if (client && client.socket.readyState === client.socket.OPEN) {
         client.socket.send(message);
@@ -45,7 +45,7 @@ async function websocketPlugin(fastify) {
       timestamp: new Date().toISOString(),
     });
 
-    connectedClients.forEach(client => {
+    connectedClients.forEach((client) => {
       if (client.socket.readyState === client.socket.OPEN) {
         client.socket.send(message);
       }
@@ -127,12 +127,14 @@ async function websocketPlugin(fastify) {
     socket.send(
       JSON.stringify({
         type: "connection:established",
-        data: { message: "WebSocket connection established. Please authenticate." },
+        data: {
+          message: "WebSocket connection established. Please authenticate.",
+        },
         timestamp: new Date().toISOString(),
       }),
     );
 
-    socket.on("message", async message => {
+    socket.on("message", async (message) => {
       try {
         const data = JSON.parse(message.toString());
 
@@ -164,7 +166,9 @@ async function websocketPlugin(fastify) {
               // JWT 토큰 직접 검증 (WebSocket용 - jsonwebtoken 라이브러리 사용)
               const jwtSecret = process.env.JWT_SECRET;
               if (!jwtSecret) {
-                fastify.log.error("JWT_SECRET environment variable is not set; refusing to verify JWT");
+                fastify.log.error(
+                  "JWT_SECRET environment variable is not set; refusing to verify JWT",
+                );
                 throw new Error("Internal server configuration error");
               }
               const decoded = jwt.verify(token, jwtSecret);
@@ -264,7 +268,7 @@ async function websocketPlugin(fastify) {
       }
     });
 
-    socket.on("error", error => {
+    socket.on("error", (error) => {
       fastify.log.error(`WebSocket error for user ${userId}:`, error);
       if (userId) {
         handleDisconnect(userId);
@@ -303,7 +307,10 @@ async function websocketPlugin(fastify) {
     fastify.websocketServer.getConnectedClients = () => connectedClients;
     fastify.websocketServer.getRoomClients = () => roomClients;
 
-    console.log("WebSocket methods overridden, broadcast type:", typeof fastify.websocketServer.broadcast);
+    console.log(
+      "WebSocket methods overridden, broadcast type:",
+      typeof fastify.websocketServer.broadcast,
+    );
   }
 }
 
