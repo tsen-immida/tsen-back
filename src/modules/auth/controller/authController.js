@@ -44,3 +44,17 @@ export const updateProfile = async (request, reply) => {
   const result = await authService.updateUserProfile(userId, updateData, request.server.prisma);
   return sendServiceResponse(reply, result, 200);
 };
+
+// 비밀번호 재설정 요청
+export const requestPasswordReset = async (request, reply) => {
+  const { email } = request.body;
+  const result = await authService.requestPasswordReset(email, request.server.prisma);
+  return sendServiceResponse(reply, result, 200);
+};
+
+// 비밀번호 재설정
+export const resetPassword = async (request, reply) => {
+  const { token, newPassword } = request.body;
+  const result = await authService.resetPassword(token, newPassword, request.server.prisma);
+  return sendServiceResponse(reply, result, 200);
+};

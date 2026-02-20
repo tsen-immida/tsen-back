@@ -16,6 +16,7 @@ import {
   NoChangesProvidedError,
 } from "#shared/errors/index.js";
 import { jwtService } from "#shared/services/jwtService.js";
+import { sendResetEmail } from "#shared/services/emailService.js";
 import { getServerConfig } from "#shared/config/server.js";
 
 const config = getServerConfig();
@@ -284,4 +285,51 @@ export const updateUserProfile = async (userId, updateData, prismaClient) => {
     success: true,
     data: updatedUser,
   };
+};
+
+// 비밀번호 재설정 요청 (토큰 발급)
+export const requestPasswordReset = async (email, prismaClient) => {
+  const prisma = prismaClient;
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    return { success: true, message: "이메일이 존재하면 안내 메일이 발송됩니다." };
+  }
+
+  // 비밀번호 재설정용 토큰 생성 (15분 유효)
+  const payload = { userId: user.id, type: "password_reset" };
+  const resetToken = jwtService.sign(payload, { expiresIn: "15m" });
+
+  try {
+    // 실제 이메일 발송
+    await sendResetEmail(user.email, resetToken);
+
+    return { success: true, message: "비밀번호 재설정 메일이 발송되었습니다." };
+  } catch (error) {
+    console.error("메일 발송 실패:", error);
+    throw new Error("메일 발송 중 오류가 발생했습니다.");
+  }
+};
+
+// 비밀번호 재설정 (토큰 검증 후 비밀번호 변경)
+export const resetPassword = async (token, newPassword, prismaClient) => {
+  const prisma = prismaClient;
+  let decoded;
+  try {
+    decoded = jwtService.verify(token);
+  } catch (e) {
+    throw new InvalidTokenTypeError();
+  }
+  if (decoded.type !== "password_reset") {
+    throw new InvalidTokenTypeError();
+  }
+  const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+  if (!user) {
+    throw new UserNotFoundError();
+  }
+  const hashedPassword = await hashPassword(newPassword);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { password: hashedPassword },
+  });
+  return { success: true, message: "Password has been reset" };
 };

@@ -6,6 +6,8 @@ import {
   updateProfileSchema,
   getProfileSchema,
   signoutSchema,
+  requestPasswordResetSchema,
+  resetPasswordSchema,
 } from "./dto/auth.dto.js";
 import {
   twoFactorTokenSchema,
@@ -34,6 +36,12 @@ export default async function authRoutes(fastify, options) {
 
   // 프로필 수정: PUT /v1/auth/profile
   fastify.put("/profile", { schema: updateProfileSchema, preHandler: authenticateToken }, authController.updateProfile);
+
+  // 비밀번호 재설정 요청: POST /v1/auth/password-reset/request
+  fastify.post("/password-reset/request", { schema: requestPasswordResetSchema }, authController.requestPasswordReset);
+
+  // 비밀번호 재설정: POST /v1/auth/password-reset/confirm
+  fastify.post("/password-reset/confirm", { schema: resetPasswordSchema }, authController.resetPassword);
 
   // 2FA 라우트들
   // 2FA 설정 시작 (QR 코드 생성): POST /v1/auth/2fa/setup

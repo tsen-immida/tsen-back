@@ -241,3 +241,61 @@ export const signoutSchema = {
     401: commonErrorResponses[401],
   },
 };
+
+export const requestPasswordResetSchema = {
+  description: "비밀번호 재설정 요청",
+  tags: ["Auth"],
+  body: {
+    type: "object",
+    required: ["email"],
+    properties: {
+      email: {
+        type: "string",
+        format: "email",
+        description: "비밀번호 재설정을 요청할 이메일 주소",
+      },
+    },
+  },
+  response: {
+    200: createSuccessResponseSchema(200, "비밀번호 재설정 요청 성공", {
+      type: "object",
+      properties: {
+        message: { type: "string", example: "Password reset email sent if the email exists" },
+      },
+    }),
+  },
+};
+
+export const resetPasswordSchema = {
+  description: "비밀번호 재설정",
+  tags: ["Auth"],
+  body: {
+    type: "object",
+    required: ["token", "newPassword"],
+    properties: {
+      token: {
+        type: "string",
+        description: "비밀번호 재설정을 위한 토큰 (이메일로 발송된 토큰)",
+      },
+      newPassword: {
+        type: "string",
+        minLength: 8,
+        description: "새로운 비밀번호 (최소 8자)",
+      },
+    },
+  },
+  response: {
+    200: createSuccessResponseSchema(200, "비밀번호 재설정 성공", {
+      type: "object",
+      properties: {
+        message: { type: "string", example: "Password has been reset successfully" },
+      },
+    }),
+    400: createErrorResponse(
+      400,
+      "유효하지 않은 토큰 또는 비밀번호",
+      "INVALID_TOKEN_OR_PASSWORD",
+      "Invalid token or password",
+    ),
+  },
+};
