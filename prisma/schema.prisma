@@ -71,6 +71,7 @@ model GameRoom {
   maxUser   Int     @default(8) // Tournament bracket size
   isPublic  Boolean @default(true)
   password  String?
+  status     GameStatus @default(WAITING)
   isClosed  Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
