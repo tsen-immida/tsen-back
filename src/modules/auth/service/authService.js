@@ -213,6 +213,17 @@ export const getUserProfile = async (userId, prismaClient) => {
       nickname: true,
       createdAt: true,
       updatedAt: true,
+      players: {
+        where: {
+          room: {
+            isClosed: false, // 종료되지 않은 방만 타겟
+          },
+        },
+        select: {
+          roomId: true,
+        },
+        take: 1, // 사용자는 한 번에 한 방만 들어갈 수 있으므로
+      },
     },
   });
 
@@ -220,9 +231,15 @@ export const getUserProfile = async (userId, prismaClient) => {
     throw new UserNotFoundError();
   }
 
+  const { players, ...userData } = user;
+  const currentRoomId = players.length > 0 ? players[0].roomId : null;
+
   return {
     success: true,
-    data: user,
+    data: {
+      ...userData,
+      currentRoomId,
+    },
   };
 };
 

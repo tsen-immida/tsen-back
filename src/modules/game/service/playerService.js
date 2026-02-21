@@ -23,67 +23,47 @@ export const joinGameRoom = async (userId, roomId, data, prismaClient) => {
     throw new Error("Invalid room ID");
   }
 
-  // 사용자가 이미 다른 룸에 있는지 확인
-  const existingPlayerInAnyRoom = await prisma.player.findFirst({
+  const existingPlayer = await prisma.player.findFirst({
     where: { userId },
     include: {
-      room: {
-        select: {
-          id: true,
-          isClosed: true,
-        },
-      },
+      room: true,
     },
   });
 
-  if (existingPlayerInAnyRoom && !existingPlayerInAnyRoom.room.isClosed) {
-    throw new Error(`You are already in room ${existingPlayerInAnyRoom.roomId}. Please leave that room first.`);
+  if (existingPlayer) {
+    if (existingPlayer.roomId === roomId) {
+      return {
+        success: true,
+        message: "Already in this room, proceeding to waiting room",
+        isAlreadyMember: true, // 프론트엔드 참고용 플래그
+      };
+    }
+
+    if (!existingPlayer.room.isClosed) {
+      throw new Error(`You are already in room ${existingPlayer.roomId}. Please leave that room first.`);
+    }
   }
 
-  // 룸 존재 및 상태 확인
   const room = await prisma.gameRoom.findUnique({
     where: { id: roomId },
     include: {
-      players: {
-        select: {
-          userId: true,
-        },
-      },
+      _count: { select: { players: true } }, // 플레이어 수를 효율적으로 가져옴
     },
   });
 
-  if (!room) {
-    throw new RoomNotFoundError();
-  }
+  if (!room) throw new RoomNotFoundError();
+  if (room.isClosed) throw new RoomIsClosedError();
 
-  if (room.isClosed) {
-    throw new RoomIsClosedError();
-  }
-
-  // 이미 참가한 사용자인지 확인
-  const isAlreadyInRoom = room.players.some(player => player.userId === userId);
-  if (isAlreadyInRoom) {
-    throw new UserAlreadyInRoomError();
-  }
-
-  // 룸이 가득 찬지 확인
-  if (room.players.length >= room.maxUser) {
+  if (room._count.players >= room.maxUser) {
     throw new RoomIsFullError();
   }
 
-  // 비공개 룸인 경우 패스워드 확인
   if (!room.isPublic && room.password) {
-    if (!password) {
-      throw new WrongPasswordError();
-    }
-
+    if (!password) throw new WrongPasswordError();
     const isValidPassword = await bcrypt.compare(password, room.password);
-    if (!isValidPassword) {
-      throw new WrongPasswordError();
-    }
+    if (!isValidPassword) throw new WrongPasswordError();
   }
 
-  // 플레이어 추가
   await prisma.player.create({
     data: {
       userId,
