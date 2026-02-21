@@ -210,18 +210,13 @@ export const getProfileSchema = {
     200: createSuccessResponseSchema(200, "프로필 조회 성공", {
       type: "object",
       properties: {
-        user: {
-          type: "object",
-          properties: {
-            id: { type: "integer" },
-            email: { type: "string" },
-            username: { type: "string" },
-            nickname: { type: "string" },
-            twoFactorEnabled: { type: "boolean" },
-            createdAt: { type: "string", format: "date-time" },
-            updatedAt: { type: "string", format: "date-time" },
-          },
-        },
+        id: { type: "integer" },
+        email: { type: "string" },
+        username: { type: "string" },
+        nickname: { type: "string" },
+        twoFactorEnabled: { type: "boolean" },
+        createdAt: { type: "string", format: "date-time" },
+        updatedAt: { type: "string", format: "date-time" },
       },
     }),
     401: commonErrorResponses[401],
