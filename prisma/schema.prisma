@@ -1,0 +1,227 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl", "linux-musl-openssl-3.0.x", "debian-openssl-1.1.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  password String
+  username  String @unique // 인스타 아이디 같은 거
+  nickname String          // 이름이나 별명 등
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 2FA fields
+  twoFactorEnabled Boolean @default(false)
+  twoFactorSecret  String? @db.Text // TOTP secret key (encrypted)
+  backupCodes      String? @db.Text // JSON array of backup codes (encrypted)
+
+  // Relations
+  players        Player[]
+  hostedRooms    GameRoom[] @relation("HostedRooms")
+  userStats      UserStats?
+  gameHistories  GameHistory[]
+  
+  // Friend relationships
+  sentFriendRequests     Friend[] @relation("FriendRequester")
+  receivedFriendRequests Friend[] @relation("FriendReceiver")
+
+  // OAuth accounts
+  oauthAccounts  OAuthAccount[]
+
+  @@index([nickname]) // For user search by username
+  @@index([createdAt]) // For ordering users by join date
+  @@map("users")
+}
+
+model OAuthAccount {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  provider    String   // google, github, 42
+  providerId  String   // OAuth 프로바이더의 사용자 ID
+  accessToken String?  @db.Text
+  refreshToken String? @db.Text
+  email       String?
+  name        String?
+  picture     String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId]) // 프로바이더당 하나의 계정만 연동 가능
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model GameRoom {
+  id        Int     @id @default(autoincrement())
+  hostId    Int
+  roomName  String  @db.VarChar(100) // Room display name
+  maxUser   Int     @default(8) // Tournament bracket size
+  isPublic  Boolean @default(true)
+  password  String?
+  status     GameStatus @default(WAITING)
+  isClosed  Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  host         User @relation("HostedRooms", fields: [hostId], references: [id])
+  players      Player[]
+  rounds       Round[]
+  gameHistory  GameHistory?
+
+  @@index([hostId]) // For finding rooms by host
+  @@index([isPublic, isClosed]) // For filtering public/open rooms
+  @@index([createdAt]) // For ordering rooms by creation date
+  @@index([isPublic, isClosed, createdAt]) // Composite index for room listing with filters
+  @@map("game_rooms")
+}
+
+model Player {
+  userId Int
+  roomId Int
+  isReady Boolean @default(false)
+  joinedAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+  room GameRoom @relation(fields: [roomId], references: [id])
+
+  // Player can participate in rounds
+  player1Rounds Round[] @relation("Player1")
+  player2Rounds Round[] @relation("Player2")
+
+  @@id([userId, roomId])
+  @@index([userId]) // For finding all rooms a user is in
+  @@index([roomId]) // For finding all players in a room
+  @@index([roomId, isReady]) // For checking ready status in a room
+  @@index([joinedAt]) // For ordering players by join time
+  @@map("players")
+}
+
+model Round {
+  id           Int @id @default(autoincrement())
+  roomId       Int
+  player1Id    Int
+  player2Id    Int?
+  player1Score Int?
+  player2Score Int?
+  depth        Int // Tournament tree depth (0 = final, 1 = semi-final, etc.)
+  status       RoundStatus @default(PENDING)
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  createdAt    DateTime @default(now())
+
+  // Relations
+  room    GameRoom @relation(fields: [roomId], references: [id])
+  player1 Player   @relation("Player1", fields: [player1Id, roomId], references: [userId, roomId])
+  player2 Player?  @relation("Player2", fields: [player2Id, roomId], references: [userId, roomId])
+
+  @@index([roomId]) // For finding all rounds in a room
+  @@index([roomId, depth]) // For finding rounds by tournament tree level
+  @@index([roomId, status]) // For finding rounds by status in a room
+  @@index([player1Id]) // For finding rounds involving a specific player
+  @@index([player2Id]) // For finding rounds involving a specific player
+  @@index([status, startedAt]) // For finding ongoing/finished rounds by time
+  @@index([createdAt]) // For ordering rounds by creation time
+  @@map("rounds")
+}
+
+model UserStats {
+  userId      Int @id
+  leftWins   Int @default(0)
+  leftLosses Int @default(0)
+  rightWins   Int @default(0)
+  rightLosses Int @default(0)
+  championships Int @default(0) // Tournament victories
+  totalGames  Int @default(0)
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([championships]) // For leaderboard by championships
+  @@index([totalGames]) // For leaderboard by total games
+  @@index([leftWins]) // For leaderboard by lobby wins
+  @@index([rightWins]) // For leaderboard by lobby wins
+  @@index([championships, totalGames]) // Composite index for complex leaderboard queries
+  @@map("user_stats")
+}
+
+model GameHistory {
+  id          Int      @id @default(autoincrement())
+  roomId      Int      @unique
+  winnerId    Int?
+  startedAt   DateTime
+  finishedAt  DateTime?
+  duration    Int?     // Duration in seconds
+  totalRounds Int      @default(0)
+  status      GameStatus @default(IN_PROGRESS)
+  createdAt   DateTime @default(now())
+
+  // Relations
+  room   GameRoom @relation(fields: [roomId], references: [id])
+  winner User?    @relation(fields: [winnerId], references: [id])
+
+  @@index([winnerId]) // For finding games won by a specific user
+  @@index([status]) // For filtering games by status
+  @@index([startedAt]) // For ordering games by start time
+  @@index([finishedAt]) // For ordering completed games
+  @@index([createdAt]) // For ordering games by creation time
+  @@index([status, startedAt]) // For finding ongoing games by start time
+  @@map("game_histories")
+}
+
+model Friend {
+  id          Int @id @default(autoincrement())
+  requesterId Int
+  receiverId  Int
+  status      FriendStatus @default(PENDING)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  // Relations
+  requester User @relation("FriendRequester", fields: [requesterId], references: [id])
+  receiver  User @relation("FriendReceiver", fields: [receiverId], references: [id])
+
+  @@unique([requesterId, receiverId])
+  @@index([requesterId]) // For finding friend requests sent by a user
+  @@index([receiverId]) // For finding friend requests received by a user
+  @@index([requesterId, status]) // For finding friend requests by status for requester
+  @@index([receiverId, status]) // For finding friend requests by status for receiver
+  @@index([status]) // For filtering by friendship status
+  @@index([createdAt]) // For ordering friend requests by time
+  @@map("friends")
+}
+
+enum RoundStatus {
+  PENDING
+  ONGOING
+  FINISHED
+}
+
+enum GameStatus {
+  WAITING
+  IN_PROGRESS
+  FINISHED
+  CANCELLED
+}
+
+enum FriendStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  BLOCKED
+}

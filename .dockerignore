@@ -1,0 +1,45 @@
+# Dependencies
+prisma/migrations
+node_modules/.prisma
+
+node_modules
+npm-debug.log*
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Git and IDE files
+.git
+.gitignore
+.vscode
+.idea
+
+# Build and cache files
+coverage
+.nyc_output
+.cache
+.parcel-cache
+dist
+
+# OS files
+.DS_Store
+
+# Editor files
+*.swp
+*.swo
+
+# Logs
+logs
+*.log
+
+.npm
+*.map
+.github
+
+# Docker files
+README.md
+Dockerfile
+docker-compose*.yml

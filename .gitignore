@@ -1,0 +1,119 @@
+# ----------------------------------------------------------------              
+# TSEN Project Git Ignore Configuration
+# ----------------------------------------------------------------
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files (Sensitive data)
+# .env 파일은 절대 Git에 포함되지 않도록 설정
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.*.template
+
+# Security sensitive files (Credentials & Keys)
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.tar.gz
+*.zip
+deployment-package.tar.gz
+tsen-back.tar.gz
+secrets.txt
+passwords.txt
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+*.log
+lerna-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory (Testing)
+coverage/
+*.lcov
+.nyc_output
+
+# Compiled binary addons & Build outputs
+build/
+dist/
+Release/
+
+# Cache and temporary directories
+.npm
+.cache/
+.parcel-cache/
+.eslintcache
+tmp/
+temp/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE files
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Prisma
+# 마이그레이션 이력은 관리하되 락 파일은 제외
+/prisma/migrations/migration_lock.toml
+
+# Docker
+# 로컬 개발용 오버라이드 파일만 무시
+# Dockerfile과 .dockerignore는 협업을 위해 Git에서 관리합니다.
+docker-compose.override.yml
+
+# Application specific (Uploads & Assets)
+uploads/
+public/uploads/
+static/uploads/
+
+# Test results
+test-results/
+
+# Process managers
+.pm2
+# ecosystem.config.js (서버 배포 설정이 포함되므로 상황에 따라 관리)
+
+# TypeScript
+*.tsbuildinfo
+.tsbuildinfo
+
+# Configuration Files
+# .prettierrc는 팀원 간 코드 스타일 통일을 위해 Git에 포함하는 것이 좋습니다.
+# 만약 개인 설정을 쓰고 싶다면 아래 주석을 해제하세요.
+# .prettierrc
+
+# Data & Backups
+data/
+backups/
