@@ -1,3 +1,7 @@
+# ----------------------------------------------------------------              
+# TSEN Project Git Ignore Configuration
+# ----------------------------------------------------------------
+
 # Dependencies
 node_modules/
 npm-debug.log*
@@ -5,14 +9,15 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Environment files (sensitive data)
+# Environment files (Sensitive data)
+# .env 파일은 절대 Git에 포함되지 않도록 설정
 .env
 .env.*
 !.env.example
 !.env.*.example
 !.env.*.template
 
-# Security sensitive files
+# Security sensitive files (Credentials & Keys)
 *.pem
 *.key
 *.crt
@@ -41,34 +46,21 @@ pids
 *.seed
 *.pid.lock
 
-# Coverage directory used by tools like istanbul
+# Coverage directory (Testing)
 coverage/
 *.lcov
 .nyc_output
 
-# Compiled binary addons
-build/Release
+# Compiled binary addons & Build outputs
+build/
+dist/
+Release/
 
-# Optional npm cache directory
+# Cache and temporary directories
 .npm
-
-# Optional eslint cache
-.eslintcache
-
-# Optional REPL history
-.node_repl_history
-
-# Output of 'npm pack'
-*.tgz
-
-# Yarn Integrity file
-.yarn-integrity
-
-# Cache directories
 .cache/
 .parcel-cache/
-
-# Temporary folders
+.eslintcache
 tmp/
 temp/
 
@@ -93,33 +85,35 @@ Thumbs.db
 *~
 
 # Prisma
-# Keep migrations in version control but ignore generated files
+# 마이그레이션 이력은 관리하되 락 파일은 제외
 /prisma/migrations/migration_lock.toml
 
 # Docker
+# 로컬 개발용 오버라이드 파일만 무시
+# Dockerfile과 .dockerignore는 협업을 위해 Git에서 관리합니다.
 docker-compose.override.yml
-.dockerignore
 
-# Application specific logs and uploads
+# Application specific (Uploads & Assets)
 uploads/
 public/uploads/
 static/uploads/
 
 # Test results
 test-results/
-coverage/
 
 # Process managers
 .pm2
-ecosystem.config.js
+# ecosystem.config.js (서버 배포 설정이 포함되므로 상황에 따라 관리)
 
 # TypeScript
 *.tsbuildinfo
 .tsbuildinfo
 
-# Application specific
-# Uncomment if needed:
-# data/
-# backups/
+# Configuration Files
+# .prettierrc는 팀원 간 코드 스타일 통일을 위해 Git에 포함하는 것이 좋습니다.
+# 만약 개인 설정을 쓰고 싶다면 아래 주석을 해제하세요.
+# .prettierrc
 
-.prettierrc
+# Data & Backups
+data/
+backups/

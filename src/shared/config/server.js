@@ -7,13 +7,7 @@
  * @returns {Object} 서버 설정 객체
  */
 export function getServerConfig() {
-  const {
-    HOST = "0.0.0.0",
-    PORT = "3000",
-    NODE_ENV = "development",
-    JWT_ACCESS_EXPIRES_IN = "1h",
-    JWT_REFRESH_EXPIRES_IN = "7d",
-  } = process.env;
+  const { HOST, PORT, NODE_ENV, JWT_ACCESS_EXPIRES_IN = "1h", JWT_REFRESH_EXPIRES_IN = "7d" } = process.env;
 
   return {
     host: HOST,
