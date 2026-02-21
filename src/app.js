@@ -57,7 +57,7 @@ app.register(jwt, {
 
 app.register(jwtServicePlugin);
 app.register(database);
-app.register(socketPlugin);
+// app.register(socketPlugin);
 app.register(errorHandler);
 app.register(oauthPlugin);
 
