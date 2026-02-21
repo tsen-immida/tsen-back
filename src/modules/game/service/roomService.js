@@ -28,6 +28,7 @@ export const createGameRoom = async (userId, data, prismaClient) => {
   if (activePlayer) {
     const error = new Error("ALREADY_IN_ROOM"); // 이미 참여 중인 방이 있음
     error.statusCode = 400;
+    error.data = activePlayer.roomId;
     throw error;
   }
 
