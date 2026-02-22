@@ -13,8 +13,9 @@ const ROLE = {
 };
 
 class PongGameServer {
-  constructor(io) {
+  constructor(io, prismaClient) {
     this.io = io;
+    this.prisma = prismaClient;
     this.state = this.createInitialState();
     this.playerMap = new Map(); // userId -> { socketId, playerNum, role }
     this.socketIdToUserId = new Map(); // socket.id -> userId
@@ -23,6 +24,7 @@ class PongGameServer {
     this.globalIndex = 0;
     this.GOAL = 5;
     this.SPEED = 5;
+    this.roomId = null;
     this.setupSocketEvents();
   }
 
@@ -37,9 +39,7 @@ class PongGameServer {
 
   setupSocketEvents() {
     this.io.on("connection", socket => {
-      console.log(`[Socket] Connected: ${socket.id}`);
-
-      socket.on("auth", token => {
+      socket.on("auth", async token => {
         let userId;
         try {
           const jwtSecret = process.env.JWT_SECRET || "your-secret-key-change-this-in-production";
@@ -47,7 +47,6 @@ class PongGameServer {
           const decoded = jwt.verify(cleanToken, jwtSecret);
           userId = decoded.userId || decoded.id;
 
-          // 1. 중복 로그인 처리
           for (const [sid, uid] of this.socketIdToUserId.entries()) {
             if (uid === userId && sid !== socket.id) {
               this.io.to(sid).emit("unauthorized");
@@ -68,18 +67,10 @@ class PongGameServer {
           socket.emit("authenticated", { playerNum: player.playerNum });
           socket.emit("init", { ...this.state, playerNum: player.playerNum, role: player.role });
 
-          console.log(`[Auth] User ${userId} authenticated as Player #${player.playerNum}`);
           this.updateAllPlayers();
         } catch (err) {
           console.error("[Auth] Error:", err.message);
-
-          if (err.name === "TokenExpiredError") {
-            socket.emit("token_expired"); // 클라이언트에게 알림
-          } else {
-            socket.emit("unauthorized");
-          }
-
-          // 끊기 전에 잠시 대기하거나, 클라이언트가 스스로 끊게 유도
+          socket.emit(err.name === "TokenExpiredError" ? "token_expired" : "unauthorized");
           setTimeout(() => socket.disconnect(), 1000);
         }
       });
@@ -90,19 +81,17 @@ class PongGameServer {
         else if (role === ROLE.P2) this.state.p2.y = y;
       });
 
-      socket.on("startGame", () => {
+      socket.on("startGame", async () => {
         if (this.gameRunning || this.playerMap.size < 2) return;
-        console.log("[Game] Start Event Received");
         this.gameRunning = true;
         this.resetGameState();
         this.startGameLoop();
         this.io.emit("hideStartButton");
-      });
 
-      socket.on("setconfig", data => {
-        if (data.goal) this.GOAL = data.goal;
-        if (data.speed) this.SPEED = data.speed;
-        this.io.emit("configUpdated", { goal: this.GOAL, speed: this.SPEED });
+        this.roomId = await this.extractRoomId();
+        if (this.roomId) {
+          await this.createGameHistory(this.roomId);
+        }
       });
 
       socket.on("disconnect", () => {
@@ -110,7 +99,6 @@ class PongGameServer {
         if (userId) {
           this.playerMap.delete(userId);
           this.socketIdToUserId.delete(socket.id);
-          console.log(`[Socket] User ${userId} left.`);
         }
         if (this.playerMap.size < 2) this.stopGameLoop();
         this.updateAllPlayers();
@@ -128,9 +116,8 @@ class PongGameServer {
       player.role = role;
       this.io.to(player.socketId).emit("updatePlayerIndex", { role, playerNum: player.playerNum });
 
-      // Host(P1)에게만 2명 이상일 때 시작 버튼 표시
-      if (index === 0 && !this.gameRunning) {
-        if (players.length >= 2) this.io.to(player.socketId).emit("showStartButton");
+      if (index === 0 && !this.gameRunning && players.length >= 2) {
+        this.io.to(player.socketId).emit("showStartButton");
       }
     });
   }
@@ -144,9 +131,145 @@ class PongGameServer {
   }
 
   stopGameLoop() {
+    if (!this.gameRunning) return;
+
     clearInterval(this.gameLoop);
     this.gameLoop = null;
     this.gameRunning = false;
+
+    const { p1, p2 } = this.state;
+    const winnerNum = p1.score >= this.GOAL ? 1 : 2;
+
+    this.io.emit("gameOver", { winnerNum, p1Score: p1.score, p2Score: p2.score });
+
+    const p1UserId = this.getPlayerUserId(ROLE.P1);
+    const p2UserId = this.getPlayerUserId(ROLE.P2);
+
+    if (this.roomId) {
+      this.handlePostGame(this.roomId, { p1UserId, p2UserId, p1Score: p1.score, p2Score: p2.score, winnerNum });
+    }
+  }
+
+  async handlePostGame(roomId, gameData) {
+    // 1. 전적 저장 (트랜잭션)
+    await this.saveGameResult({ ...gameData, roomId });
+    // 2. 방 정리 (데이터 삭제)
+    await this.deleteGameRoom(roomId);
+  }
+
+  async saveGameResult({ p1UserId, p2UserId, p1Score, p2Score, winnerNum, roomId }) {
+    if (!this.prisma || !roomId || !p1UserId || !p2UserId) return;
+
+    try {
+      const winnerId = winnerNum === 1 ? p1UserId : p2UserId;
+      const loserId = winnerNum === 1 ? p2UserId : p1UserId;
+
+      await this.prisma.$transaction([
+        // 라운드 결과 생성
+        this.prisma.round.create({
+          data: {
+            roomId,
+            player1Id: p1UserId,
+            player2Id: p2UserId,
+            player1Score: p1Score,
+            player2Score: p2Score,
+            status: "FINISHED",
+            depth: 0,
+            startedAt: new Date(Date.now() - 300000),
+            finishedAt: new Date(),
+          },
+        }),
+        // 승자 통계 업데이트
+        this.prisma.userStats.upsert({
+          where: { userId: winnerId },
+          update: {
+            totalGames: { increment: 1 },
+            [winnerNum === 1 ? "leftWins" : "rightWins"]: { increment: 1 },
+          },
+          create: {
+            userId: winnerId,
+            totalGames: 1,
+            [winnerNum === 1 ? "leftWins" : "rightWins"]: 1,
+          },
+        }),
+        // 패자 통계 업데이트
+        this.prisma.userStats.upsert({
+          where: { userId: loserId },
+          update: {
+            totalGames: { increment: 1 },
+            [winnerNum === 1 ? "rightLosses" : "leftLosses"]: { increment: 1 },
+          },
+          create: {
+            userId: loserId,
+            totalGames: 1,
+            [winnerNum === 1 ? "rightLosses" : "leftLosses"]: 1,
+          },
+        }),
+        // 전체 게임 히스토리 종료 처리
+        this.prisma.gameHistory.update({
+          where: { roomId },
+          data: { winnerId, status: "FINISHED", finishedAt: new Date() },
+        }),
+      ]);
+      console.log(`[DB] Game result saved for Room ${roomId}`);
+    } catch (err) {
+      console.error("[DB] Save result error:", err);
+    }
+  }
+
+  async deleteGameRoom(roomId) {
+    if (!this.prisma || !roomId) return;
+    try {
+      const { count } = await this.prisma.gameRoom.updateMany({
+        where: {
+          id: roomId,
+          isClosed: false, // 이미 닫힌 방을 또 업데이트하지 않도록 조건 추가
+        },
+        data: {
+          isClosed: true,
+          status: "FINISHED",
+          updatedAt: new Date(),
+        },
+      });
+
+      await this.prisma.player.deleteMany({ where: { roomId } });
+
+      if (count > 0) {
+        console.log(`[DB] Room ${roomId} has been closed. History is preserved.`);
+      }
+    } catch (err) {
+      console.error(`[DB] Cleanup error:`, err);
+    }
+  }
+
+  async extractRoomId() {
+    const p1UserId = this.getPlayerUserId(ROLE.P1);
+    if (!p1UserId || !this.prisma) return null;
+    const player = await this.prisma.player.findFirst({
+      where: { userId: p1UserId },
+      select: { roomId: true },
+    });
+    return player?.roomId || null;
+  }
+
+  async createGameHistory(roomId) {
+    try {
+      const existing = await this.prisma.gameHistory.findUnique({ where: { roomId } });
+      if (!existing) {
+        await this.prisma.gameHistory.create({
+          data: { roomId, startedAt: new Date(), status: "IN_PROGRESS", totalRounds: 1 },
+        });
+      }
+    } catch (err) {
+      console.error("[DB] Create history error:", err);
+    }
+  }
+
+  getPlayerUserId(role) {
+    for (const [userId, player] of this.playerMap.entries()) {
+      if (player.role === role) return userId;
+    }
+    return null;
   }
 
   updatePhysics() {
@@ -156,12 +279,10 @@ class PongGameServer {
 
     if (ball.y <= 0 || ball.y >= CANVAS_HEIGHT) ball.dy *= -1;
 
-    // 패들 충돌
     if (ball.x < PADDLE_WIDTH && ball.y > p1.y && ball.y < p1.y + PADDLE_HEIGHT) ball.dx = Math.abs(ball.dx);
     if (ball.x > CANVAS_WIDTH - PADDLE_WIDTH && ball.y > p2.y && ball.y < p2.y + PADDLE_HEIGHT)
       ball.dx = -Math.abs(ball.dx);
 
-    // 득점
     if (ball.x < 0) {
       p2.score++;
       this.resetBall();
@@ -171,7 +292,6 @@ class PongGameServer {
     }
 
     if (p1.score >= this.GOAL || p2.score >= this.GOAL) {
-      this.io.emit("gameOver", { winnerNum: p1.score >= this.GOAL ? 1 : 2 });
       this.stopGameLoop();
     }
   }
@@ -189,6 +309,6 @@ class PongGameServer {
   }
 }
 
-export function registerPongGameSocket(io) {
-  new PongGameServer(io);
+export function registerPongGameSocket(io, prismaClient) {
+  new PongGameServer(io, prismaClient);
 }

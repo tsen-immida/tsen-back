@@ -85,7 +85,8 @@ const start = async () => {
     const displayHost = config.host === "0.0.0.0" ? "localhost" : config.host;
 
     await app.ready();
-    registerPongGameSocket(app.io.of("/pong"));
+    // Prisma 인스턴스 주입
+    registerPongGameSocket(app.io.of("/pong"), app.prisma);
 
     console.log(`HTTPS Server running on https://${displayHost}:${config.port}`);
     console.log(`Environment: ${config.environment}`);
