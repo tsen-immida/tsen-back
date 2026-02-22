@@ -3,6 +3,23 @@ import jwt from "jsonwebtoken";
 
 async function socketIoPlugin(fastify, opts) {
   const io = fastify.io;
+  const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
+
+  io.use((socket, next) => {
+    let token = socket.handshake.auth?.token || socket.handshake.headers?.authorization;
+
+    if (token?.startsWith("Bearer ")) token = token.substring(7);
+
+    if (!token) return next(new Error("Authentication error: No token provided"));
+
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      socket.userId = decoded.userId || decoded.id; // 소켓 객체에 유저 ID 바인딩
+      next();
+    } catch (err) {
+      next(new Error("Authentication error: Invalid token"));
+    }
+  });
 
   // 특정 룸 브로드캐스트
   const broadcastToRoom = (roomId, eventType, data) => {
@@ -29,35 +46,37 @@ async function socketIoPlugin(fastify, opts) {
   };
 
   io.on("connection", socket => {
-    socket.on("auth:authenticate", async data => {
+    // 개인 룸 자동 입장
+    socket.join(`user:${socket.userId}`);
+
+    // 클라이언트에 연결 성공 알림 (초기 데이터 동기화 시점 제공)
+    socket.emit("auth:success", { userId: socket.userId });
+
+    // 방 입장 로직 개선
+    socket.on("room:join", async data => {
+      if (!data.roomId) return;
+      const roomIdStr = data.roomId.toString();
+
+      socket.join(roomIdStr);
+
+      // 방 입장 후 즉시 해당 유저에게만 최신 방 상태 전송 (동적 갱신 핵심)
       try {
-        let token = data.token;
-        if (!token) return;
-        if (token.startsWith("Bearer ")) token = token.substring(7);
-
-        const jwtSecret = process.env.JWT_SECRET || "your-secret-key-change-this-in-production";
-        const decoded = jwt.verify(token, jwtSecret);
-        const userId = decoded.userId || decoded.id;
-
-        if (userId) {
-          socket.join(`user:${userId}`); // 개인 룸 입장
-          socket.emit("auth:success", { userId });
-        }
+        const roomInfo = await fastify.prisma.gameRoom.findUnique({
+          where: { id: Number(data.roomId) },
+          include: { players: true }, // 실제 스키마에 맞게 조정
+        });
+        socket.emit("room:joined", { room: roomInfo });
       } catch (err) {
-        socket.emit("auth:error", { message: "Unauthorized" });
-      }
-    });
-
-    socket.on("room:join", data => {
-      if (data.roomId) {
-        socket.join(data.roomId.toString());
+        console.error("Initial room data fetch failed:", err);
       }
     });
 
     socket.on("room:leave", data => {
-      if (data.roomId) {
-        socket.leave(data.roomId.toString());
-      }
+      if (data.roomId) socket.leave(data.roomId.toString());
+    });
+
+    socket.on("disconnect", () => {
+      console.log(`User ${socket.userId} disconnected`);
     });
   });
 
