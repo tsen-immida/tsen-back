@@ -1,3 +1,4 @@
+import { fi } from "@faker-js/faker";
 import jwt from "jsonwebtoken";
 
 const CANVAS_WIDTH = 800;
@@ -25,6 +26,8 @@ class PongGameServer {
     this.GOAL = 5;
     this.SPEED = 5;
     this.roomId = null;
+    this.gameStartedAt = null;
+    this.gameFinishedAt = null;
     this.setupSocketEvents();
   }
 
@@ -92,6 +95,7 @@ class PongGameServer {
         if (this.roomId) {
           await this.createGameHistory(this.roomId);
         }
+        this.gameStartedAt = new Date(); // Track game start time
       });
 
       socket.on("disconnect", () => {
@@ -124,6 +128,7 @@ class PongGameServer {
 
   startGameLoop() {
     if (this.gameLoop) clearInterval(this.gameLoop);
+    this.gameStartedAt = new Date(); // 게임 시작 시간 기록
     this.gameLoop = setInterval(() => {
       this.updatePhysics();
       this.io.emit("state", this.state);
@@ -137,6 +142,8 @@ class PongGameServer {
     this.gameLoop = null;
     this.gameRunning = false;
 
+    this.gameFinishedAt = new Date(); // Track game end time
+
     const { p1, p2 } = this.state;
     const winnerNum = p1.score >= this.GOAL ? 1 : 2;
 
@@ -146,7 +153,15 @@ class PongGameServer {
     const p2UserId = this.getPlayerUserId(ROLE.P2);
 
     if (this.roomId) {
-      this.handlePostGame(this.roomId, { p1UserId, p2UserId, p1Score: p1.score, p2Score: p2.score, winnerNum });
+      this.handlePostGame(this.roomId, {
+        p1UserId,
+        p2UserId,
+        p1Score: p1.score,
+        p2Score: p2.score,
+        winnerNum,
+        startedAt: this.gameStartedAt,
+        finishedAt: this.gameFinishedAt,
+      });
     }
   }
 
@@ -157,12 +172,13 @@ class PongGameServer {
     await this.deleteGameRoom(roomId);
   }
 
-  async saveGameResult({ p1UserId, p2UserId, p1Score, p2Score, winnerNum, roomId }) {
+  async saveGameResult({ p1UserId, p2UserId, p1Score, p2Score, winnerNum, roomId, startedAt, finishedAt }) {
     if (!this.prisma || !roomId || !p1UserId || !p2UserId) return;
 
     try {
       const winnerId = winnerNum === 1 ? p1UserId : p2UserId;
       const loserId = winnerNum === 1 ? p2UserId : p1UserId;
+      const duration = startedAt && finishedAt ? finishedAt - startedAt : null;
 
       await this.prisma.$transaction([
         // 라운드 결과 생성
@@ -175,8 +191,10 @@ class PongGameServer {
             player2Score: p2Score,
             status: "FINISHED",
             depth: 0,
-            startedAt: new Date(Date.now() - 300000),
-            finishedAt: new Date(),
+            startedAt: startedAt || new Date(Date.now() - 300000),
+            finishedAt: finishedAt || new Date(),
+            duration,
+            winnerId,
           },
         }),
         // 승자 통계 업데이트
@@ -208,7 +226,12 @@ class PongGameServer {
         // 전체 게임 히스토리 종료 처리
         this.prisma.gameHistory.update({
           where: { roomId },
-          data: { winnerId, status: "FINISHED", finishedAt: new Date() },
+          data: {
+            winnerId,
+            status: "FINISHED",
+            finishedAt: finishedAt || new Date(),
+            duration,
+          },
         }),
       ]);
       console.log(`[DB] Game result saved for Room ${roomId}`);

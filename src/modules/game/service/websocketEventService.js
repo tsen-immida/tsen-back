@@ -23,7 +23,21 @@ export class WebSocketEventService {
   }
 
   /** 룸 생성 알림 (전체 브로드캐스트) */
-  notifyRoomCreated(room, logger) {
+  async notifyRoomCreated(room, logger) {
+    // host 정보가 없으면 DB에서 조회
+    if (!room.host && room.id && this.socketService.prisma) {
+      try {
+        const dbRoom = await this.socketService.prisma.gameRoom.findUnique({
+          where: { id: room.id },
+          include: { host: { select: { nickname: true, username: true } } },
+        });
+        if (dbRoom && dbRoom.host) {
+          room.host = dbRoom.host;
+        }
+      } catch (err) {
+        if (logger) logger("Failed to fetch host info for room:created", err);
+      }
+    }
     return this.safeSend(() => this.socketService.broadcast("room:created", room), "room:created", logger);
   }
 
@@ -42,10 +56,31 @@ export class WebSocketEventService {
   }
 
   /** 플레이어 퇴장 알림 */
-  notifyPlayerLeft(roomId, userId, room, logger) {
+  async notifyPlayerLeft(roomId, userId, room, logger) {
+    // room 정보가 최신이 아니면 DB에서 조회
+    let latestRoom = room;
+    if ((!room || !room.players) && this.socketService.prisma) {
+      try {
+        const dbRoom = await this.socketService.prisma.gameRoom.findUnique({
+          where: { id: roomId },
+          include: {
+            host: { select: { nickname: true, username: true } },
+            players: {
+              include: {
+                user: { select: { nickname: true, username: true } },
+              },
+              orderBy: { joinedAt: "asc" },
+            },
+          },
+        });
+        if (dbRoom) latestRoom = dbRoom;
+      } catch (err) {
+        if (logger) logger("Failed to fetch latest room info for room:player_left", err);
+      }
+    }
     return this.safeSend(
       () => {
-        this.socketService.broadcast("room:player_left", { roomId, userId, room });
+        this.socketService.broadcast("room:player_left", { roomId, userId, room: latestRoom });
       },
       "room:player_left",
       logger,

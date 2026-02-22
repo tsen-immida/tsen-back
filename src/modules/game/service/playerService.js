@@ -19,6 +19,12 @@ export const joinGameRoom = async (userId, roomId, data, prismaClient) => {
   const { password } = data || {};
   const prisma = prismaClient;
 
+  // userId가 실제 존재하는지 확인
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw new Error("User not found: Cannot join game room");
+  }
+
   if (!Number.isInteger(roomId) || roomId <= 0) {
     throw new Error("Invalid room ID");
   }

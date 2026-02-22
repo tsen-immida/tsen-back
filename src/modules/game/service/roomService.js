@@ -91,17 +91,20 @@ export const createGameRoom = async (userId, data, prismaClient) => {
 export const getGameRoomList = async (query, prismaClient) => {
   const prisma = prismaClient;
 
-  // 1. 쿼리 파라미터 타입 및 기본값 정규화
-  const isPublicQuery = query.isPublic; // "true", "false", 혹은 undefined
+  // 0: 전체, 1: 공개, 2: 비공개
+  const isPublicType = Number(query.isPublicType);
+
+  let where = { isClosed: false };
+  if (isPublicType === 1) {
+    where.isPublic = true;
+  } else if (isPublicType === 2) {
+    where.isPublic = false;
+  }
+  // 0이면 전체 룸 조회
 
   try {
     const rooms = await prisma.gameRoom.findMany({
-      where: {
-        isClosed: false,
-        ...(isPublicQuery !== undefined && {
-          isPublic: isPublicQuery === "true" || isPublicQuery === true,
-        }),
-      },
+      where,
       include: {
         host: { select: { nickname: true, username: true } },
         _count: { select: { players: true } },
