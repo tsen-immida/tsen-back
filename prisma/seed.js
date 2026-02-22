@@ -82,6 +82,7 @@ const generators = {
       const isPublic = getRandomBool(0.7);
       yield {
         hostId: getRandomItem(users).id,
+        roomName: faker.word.words({ count: 2 }), // 방 이름 추가
         maxUser: getRandomItem(CONFIG.TOURNAMENT_SIZES),
         isPublic,
         password: isPublic ? null : faker.internet.password({ length: 6 }),
