@@ -1,15 +1,15 @@
 export class WebSocketEventService {
-  constructor(websocketServer) {
-    this.websocketServer = websocketServer;
+  constructor(socketService) {
+    this.socketService = socketService;
   }
 
   /**
-   * 안전한 WebSocket 이벤트 발송
+   * 안전한 Socket.io 이벤트 발송
    */
-  safeSend(sendFunction, eventType, data, errorLogger) {
-    if (!this.websocketServer) {
+  safeSend(sendFunction, eventType, errorLogger) {
+    if (!this.socketService) {
       if (errorLogger) {
-        errorLogger(`WebSocket server not available for event: ${eventType}`);
+        errorLogger(`Socket service not available for event: ${eventType}`);
       }
       return false;
     }
@@ -19,66 +19,55 @@ export class WebSocketEventService {
       return true;
     } catch (error) {
       if (errorLogger) {
-        errorLogger(`WebSocket event failed (${eventType}):`, error);
+        errorLogger(`Socket event failed (${eventType}):`, error);
       }
       return false;
     }
   }
 
   /**
-   * 친구 요청 알림 (특정 사용자에게)
+   * 친구 요청 알림
    */
   notifyFriendRequest(receiverId, requesterInfo, logger) {
     return this.safeSend(
       () =>
-        this.websocketServer.sendToUser(receiverId, "friend:request_received", {
+        this.socketService.sendToUser(receiverId, "friend:request_received", {
           requester: requesterInfo,
           message: `${requesterInfo.nickname}님이 친구 요청을 보냈습니다.`,
         }),
       "friend:request_received",
-      { receiverId, requesterInfo },
       logger,
     );
   }
 
   /**
-   * status 변경 알림
+   * 상태 변경 알림 (수락/거절 등)
    */
-  notifyFriendStatusChange(targetId, targetInfo, status, logger) {
-    const msg = {
-      ACCEPTED: "수락",
-      DECLINED: "거절",
-      BLOCKED: "차단",
-      PENDING: "요청",
+  notifyFriendStatusChange(targetId, changerInfo, status, logger) {
+    const msgMap = {
+      ACCEPTED: "수락했습니다.",
+      DECLINED: "거절했습니다.",
+      BLOCKED: "차단했습니다.",
+      PENDING: "요청했습니다.",
     };
+
     return this.safeSend(
       () =>
-        this.websocketServer.sendToUser(targetId, "friend:status_changed", {
-          friend: targetInfo,
+        this.socketService.sendToUser(targetId, "friend:status_changed", {
+          from: changerInfo,
           status: status,
-          message: `${targetInfo.nickname}님이 ${msg[status]}`,
+          message: `${changerInfo.nickname}님이 친구 요청을 ${msgMap[status] || "처리했습니다."}`,
         }),
       "friend:status_changed",
-      { targetId, targetInfo },
       logger,
     );
   }
 }
 
-/**
- * WebSocket 이벤트 서비스 팩토리
- */
-export function createWebSocketEventService(websocketServer) {
-  return new WebSocketEventService(websocketServer);
-}
-
-/**
- * 컨트롤러에서 사용하기 위한 헬퍼 함수
- */
 export function getWebSocketEventService(request) {
-  if (!request.server.websocketServer) {
+  // 플러그인에서 등록한 socketService 데코레이터를 확인합니다.
+  if (!request.server.socketService) {
     return null;
   }
-
-  return new WebSocketEventService(request.server.websocketServer);
+  return new WebSocketEventService(request.server.socketService);
 }

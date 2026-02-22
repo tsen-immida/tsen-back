@@ -7,7 +7,7 @@ import swaggerUi from "@fastify/swagger-ui";
 import fastifyIO from "fastify-socket.io";
 
 import database from "#shared/plugins/database.js";
-import socketPlugin from "#shared/plugins/socket.js";
+import socketServicePlugin from "#shared/plugins/socketService.js";
 import errorHandler from "#shared/plugins/errorHandler.js";
 import jwtServicePlugin from "#shared/plugins/jwtService.js";
 import oauthPlugin from "#shared/plugins/oauth.js";
@@ -57,9 +57,17 @@ app.register(jwt, {
 
 app.register(jwtServicePlugin);
 app.register(database);
-// app.register(socketPlugin);
 app.register(errorHandler);
 app.register(oauthPlugin);
+
+await app.register(fastifyIO, {
+  cors: {
+    origin: process.env.FRONTEND_URL,
+    methods: ["GET", "POST"],
+  },
+});
+
+app.register(socketServicePlugin);
 
 // Routes registration
 app.register(healthRoutes, { prefix: "/v1" });
@@ -68,13 +76,6 @@ app.register(oauthRoutes, { prefix: "/v1/oauth" });
 app.register(gameRoutes, { prefix: "/v1/game" });
 app.register(userRoutes, { prefix: "/v1/user" });
 app.register(friendRoutes, { prefix: "/v1/friend" });
-
-await app.register(fastifyIO, {
-  cors: {
-    origin: process.env.FRONTEND_URL,
-    methods: ["GET", "POST"],
-  },
-});
 
 const start = async () => {
   try {

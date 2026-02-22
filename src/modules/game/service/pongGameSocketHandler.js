@@ -72,8 +72,15 @@ class PongGameServer {
           this.updateAllPlayers();
         } catch (err) {
           console.error("[Auth] Error:", err.message);
-          socket.emit("unauthorized");
-          socket.disconnect();
+
+          if (err.name === "TokenExpiredError") {
+            socket.emit("token_expired"); // 클라이언트에게 알림
+          } else {
+            socket.emit("unauthorized");
+          }
+
+          // 끊기 전에 잠시 대기하거나, 클라이언트가 스스로 끊게 유도
+          setTimeout(() => socket.disconnect(), 1000);
         }
       });
 
