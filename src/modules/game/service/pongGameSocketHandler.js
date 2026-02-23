@@ -193,8 +193,6 @@ class PongGameServer {
             depth: 0,
             startedAt: startedAt || new Date(Date.now() - 300000),
             finishedAt: finishedAt || new Date(),
-            duration,
-            winnerId,
           },
         }),
         // 승자 통계 업데이트
@@ -243,10 +241,17 @@ class PongGameServer {
   async deleteGameRoom(roomId) {
     if (!this.prisma || !roomId) return;
     try {
+      // 1. Player 레코드 삭제 (ALREADY_IN_ROOM 방지)
+      await this.prisma.player.deleteMany({
+        where: { roomId },
+      });
+      console.log(`[DB] Players removed from Room ${roomId}`);
+
+      // 2. 방 상태를 FINISHED로 변경
       const { count } = await this.prisma.gameRoom.updateMany({
         where: {
           id: roomId,
-          isClosed: false, // 이미 닫힌 방을 또 업데이트하지 않도록 조건 추가
+          status: { not: "FINISHED" },
         },
         data: {
           isClosed: true,
@@ -254,8 +259,6 @@ class PongGameServer {
           updatedAt: new Date(),
         },
       });
-
-      await this.prisma.player.deleteMany({ where: { roomId } });
 
       if (count > 0) {
         console.log(`[DB] Room ${roomId} has been closed. History is preserved.`);

@@ -63,7 +63,15 @@ async function socketIoPlugin(fastify, opts) {
       try {
         const roomInfo = await fastify.prisma.gameRoom.findUnique({
           where: { id: Number(data.roomId) },
-          include: { players: true }, // 실제 스키마에 맞게 조정
+          include: {
+            host: { select: { nickname: true, username: true } },
+            players: {
+              include: {
+                user: { select: { id: true, nickname: true, username: true } },
+              },
+              orderBy: { joinedAt: "asc" },
+            },
+          },
         });
         socket.emit("room:joined", { room: roomInfo });
       } catch (err) {
@@ -77,6 +85,8 @@ async function socketIoPlugin(fastify, opts) {
 
     socket.on("disconnect", () => {
       console.log(`User ${socket.userId} disconnected`);
+      // Player 레코드는 삭제하지 않음 - 자리를 유지하여 재입장 허용
+      // 명시적으로 "나가기" 버튼(leave API)을 눌러야만 Player가 삭제됨
     });
   });
 
