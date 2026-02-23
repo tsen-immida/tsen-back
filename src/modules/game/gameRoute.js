@@ -13,6 +13,13 @@ import {
 import { authenticateToken } from "#shared/middlewares/auth.js";
 
 export default async function gameRoutes(fastify, options) {
+  // 내가 참여 중인 활성 방 조회: GET /v1/game/me/active-room
+  fastify.get(
+    "/me/active-room",
+    { preHandler: authenticateToken },
+    gameController.getMyActiveRoom,
+  );
+
   // 게임 룸 생성: POST /v1/game/rooms
   fastify.post(
     "/rooms",
