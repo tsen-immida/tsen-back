@@ -217,6 +217,92 @@ async function deleteRoomCompletely(roomId, prisma) {
 }
 
 /**
+ * 게임 결과 저장 + 방 종료 (프론트에서 gameOver 수신 후 호출)
+ */
+export const saveMatchResult = async (userId, roomId, data, prismaClient) => {
+  const { winnerNum, p1Score, p2Score } = data;
+  const prisma = prismaClient;
+
+  if (!Number.isInteger(roomId) || roomId <= 0) {
+    throw new Error("Invalid room ID");
+  }
+
+  const room = await prisma.gameRoom.findUnique({
+    where: { id: roomId },
+    include: { players: { orderBy: { joinedAt: "asc" } } },
+  });
+
+  if (!room) throw new RoomNotFoundError();
+
+  const isPlayer = room.players.some(p => p.userId === userId);
+  if (!isPlayer) throw new Error("Not a player in this room");
+
+  // 이미 저장된 경우 idempotent 처리
+  if (room.status === "FINISHED") {
+    return { success: true, data: { message: "Already saved" } };
+  }
+
+  const p1UserId = room.players[0]?.userId;
+  const p2UserId = room.players[1]?.userId;
+  if (!p1UserId || !p2UserId) throw new Error("Not enough players");
+
+  const winnerId = winnerNum === 1 ? p1UserId : p2UserId;
+  const loserId = winnerNum === 1 ? p2UserId : p1UserId;
+  const now = new Date();
+
+  await prisma.$transaction([
+    prisma.round.create({
+      data: {
+        roomId,
+        player1Id: p1UserId,
+        player2Id: p2UserId,
+        player1Score: p1Score,
+        player2Score: p2Score,
+        status: "FINISHED",
+        depth: 0,
+        startedAt: now,
+        finishedAt: now,
+      },
+    }),
+    prisma.userStats.upsert({
+      where: { userId: winnerId },
+      update: {
+        totalGames: { increment: 1 },
+        [winnerNum === 1 ? "leftWins" : "rightWins"]: { increment: 1 },
+      },
+      create: {
+        userId: winnerId,
+        totalGames: 1,
+        [winnerNum === 1 ? "leftWins" : "rightWins"]: 1,
+      },
+    }),
+    prisma.userStats.upsert({
+      where: { userId: loserId },
+      update: {
+        totalGames: { increment: 1 },
+        [winnerNum === 1 ? "rightLosses" : "leftLosses"]: { increment: 1 },
+      },
+      create: {
+        userId: loserId,
+        totalGames: 1,
+        [winnerNum === 1 ? "rightLosses" : "leftLosses"]: 1,
+      },
+    }),
+    prisma.gameHistory.upsert({
+      where: { roomId },
+      update: { winnerId, status: "FINISHED", finishedAt: now },
+      create: { roomId, winnerId, status: "FINISHED", startedAt: now, finishedAt: now, totalRounds: 1 },
+    }),
+    prisma.gameRoom.update({
+      where: { id: roomId },
+      data: { isClosed: true, status: "FINISHED" },
+    }),
+  ]);
+
+  return { success: true, data: { message: "Game result saved" } };
+};
+
+/**
  * 준비 상태 토글
  */
 export const toggleReady = async (userId, roomId, prismaClient) => {

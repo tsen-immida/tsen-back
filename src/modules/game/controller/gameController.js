@@ -230,6 +230,26 @@ export const shuffleMatches = async (request, reply) => {
 };
 
 /**
+ * 게임 결과 저장 (프론트 gameOver 수신 후 호출)
+ */
+export const saveMatchResult = async (request, reply) => {
+  try {
+    const userId = request.user.userId;
+    const { roomId } = request.params;
+    const result = await playerService.saveMatchResult(
+      userId,
+      parseInt(roomId),
+      request.body,
+      request.server.prisma,
+    );
+    return sendServiceResponse(reply, result, 200);
+  } catch (error) {
+    request.log.error(`Failed to save match result: ${error.message}`);
+    throw error;
+  }
+};
+
+/**
  * 토너먼트 시작
  */
 export const startTournament = async (request, reply) => {

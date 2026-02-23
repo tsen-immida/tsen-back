@@ -74,4 +74,11 @@ export default async function gameRoutes(fastify, options) {
     { schema: startTournamentSchema, preHandler: authenticateToken },
     gameController.startTournament,
   );
+
+  // 게임 결과 저장: POST /v1/game/rooms/:roomId/result
+  fastify.post(
+    "/rooms/:roomId/result",
+    { preHandler: authenticateToken },
+    gameController.saveMatchResult,
+  );
 }
