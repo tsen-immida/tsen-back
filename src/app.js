@@ -7,7 +7,7 @@ import swaggerUi from "@fastify/swagger-ui";
 import fastifyIO from "fastify-socket.io";
 
 import database from "#shared/plugins/database.js";
-import socketPlugin from "#shared/plugins/socket.js";
+import socketServicePlugin from "#shared/plugins/socketService.js";
 import errorHandler from "#shared/plugins/errorHandler.js";
 import jwtServicePlugin from "#shared/plugins/jwtService.js";
 import oauthPlugin from "#shared/plugins/oauth.js";
@@ -57,9 +57,17 @@ app.register(jwt, {
 
 app.register(jwtServicePlugin);
 app.register(database);
-app.register(socketPlugin);
 app.register(errorHandler);
 app.register(oauthPlugin);
+
+await app.register(fastifyIO, {
+  cors: {
+    origin: process.env.FRONTEND_URL,
+    methods: ["GET", "POST"],
+  },
+});
+
+app.register(socketServicePlugin);
 
 // Routes registration
 app.register(healthRoutes, { prefix: "/v1" });
@@ -69,13 +77,6 @@ app.register(gameRoutes, { prefix: "/v1/game" });
 app.register(userRoutes, { prefix: "/v1/user" });
 app.register(friendRoutes, { prefix: "/v1/friend" });
 
-await app.register(fastifyIO, {
-  cors: {
-    origin: process.env.FRONTEND_URL,
-    methods: ["GET", "POST"],
-  },
-});
-
 const start = async () => {
   try {
     await app.listen({ port: config.port, host: config.host });
@@ -84,7 +85,8 @@ const start = async () => {
     const displayHost = config.host === "0.0.0.0" ? "localhost" : config.host;
 
     await app.ready();
-    registerPongGameSocket(app.io.of("/pong"));
+    // Prisma 인스턴스 주입
+    registerPongGameSocket(app.io.of("/pong"), app.prisma);
 
     console.log(`HTTPS Server running on https://${displayHost}:${config.port}`);
     console.log(`Environment: ${config.environment}`);

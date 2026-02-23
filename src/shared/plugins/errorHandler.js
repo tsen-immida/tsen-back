@@ -98,7 +98,8 @@ async function errorHandler(fastify) {
       // 특정 상태 코드별 처리
       switch (error.statusCode) {
         case 400:
-          return sendErrorResponse(reply, 400, error.message || "Bad Request", "BAD_REQUEST");
+          return sendErrorResponse(reply, 400, error.message || "Bad Request", "BAD_REQUEST",
+            error.data !== undefined ? { data: error.data } : {});
         case 404:
           return sendErrorResponse(reply, 404, `Route ${request.method} ${request.url} not found`, "ROUTE_NOT_FOUND", {
             message: "The requested endpoint does not exist. Please check the URL and HTTP method.",

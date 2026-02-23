@@ -77,7 +77,7 @@ model GameRoom {
   updatedAt DateTime @updatedAt
 
   // Relations
-  host         User @relation("HostedRooms", fields: [hostId], references: [id])
+  host          User @relation("HostedRooms", fields: [hostId], references: [id], onDelete: Cascade)
   players      Player[]
   rounds       Round[]
   gameHistory  GameHistory?
@@ -96,8 +96,8 @@ model Player {
   joinedAt DateTime @default(now())
 
   // Relations
-  user User @relation(fields: [userId], references: [id])
-  room GameRoom @relation(fields: [roomId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room GameRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
   // Player can participate in rounds
   player1Rounds Round[] @relation("Player1")
@@ -125,9 +125,9 @@ model Round {
   createdAt    DateTime @default(now())
 
   // Relations
-  room    GameRoom @relation(fields: [roomId], references: [id])
-  player1 Player   @relation("Player1", fields: [player1Id, roomId], references: [userId, roomId])
-  player2 Player?  @relation("Player2", fields: [player2Id, roomId], references: [userId, roomId])
+  room      GameRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  player1   Player   @relation("Player1", fields: [player1Id, roomId], references: [userId, roomId], onDelete: Cascade)
+  player2   Player?  @relation("Player2", fields: [player2Id, roomId], references: [userId, roomId], onDelete: Cascade) 
 
   @@index([roomId]) // For finding all rounds in a room
   @@index([roomId, depth]) // For finding rounds by tournament tree level
@@ -150,7 +150,7 @@ model UserStats {
   updatedAt   DateTime @updatedAt
 
   // Relations
-  user User @relation(fields: [userId], references: [id])
+  user    User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([championships]) // For leaderboard by championships
   @@index([totalGames]) // For leaderboard by total games
@@ -172,7 +172,7 @@ model GameHistory {
   createdAt   DateTime @default(now())
 
   // Relations
-  room   GameRoom @relation(fields: [roomId], references: [id])
+  room   GameRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
   winner User?    @relation(fields: [winnerId], references: [id])
 
   @@index([winnerId]) // For finding games won by a specific user
@@ -193,8 +193,8 @@ model Friend {
   updatedAt   DateTime @default(now()) @updatedAt
 
   // Relations
-  requester User @relation("FriendRequester", fields: [requesterId], references: [id])
-  receiver  User @relation("FriendReceiver", fields: [receiverId], references: [id])
+  requester User @relation("FriendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver  User @relation("FriendReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
 
   @@unique([requesterId, receiverId])
   @@index([requesterId]) // For finding friend requests sent by a user

@@ -13,6 +13,13 @@ import {
 import { authenticateToken } from "#shared/middlewares/auth.js";
 
 export default async function gameRoutes(fastify, options) {
+  // 내가 참여 중인 활성 방 조회: GET /v1/game/me/active-room
+  fastify.get(
+    "/me/active-room",
+    { preHandler: authenticateToken },
+    gameController.getMyActiveRoom,
+  );
+
   // 게임 룸 생성: POST /v1/game/rooms
   fastify.post(
     "/rooms",
@@ -66,5 +73,12 @@ export default async function gameRoutes(fastify, options) {
     "/rooms/:roomId/start",
     { schema: startTournamentSchema, preHandler: authenticateToken },
     gameController.startTournament,
+  );
+
+  // 게임 결과 저장: POST /v1/game/rooms/:roomId/result
+  fastify.post(
+    "/rooms/:roomId/result",
+    { preHandler: authenticateToken },
+    gameController.saveMatchResult,
   );
 }
