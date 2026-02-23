@@ -193,8 +193,6 @@ class PongGameServer {
             depth: 0,
             startedAt: startedAt || new Date(Date.now() - 300000),
             finishedAt: finishedAt || new Date(),
-            duration,
-            winnerId,
           },
         }),
         // 승자 통계 업데이트
@@ -254,8 +252,6 @@ class PongGameServer {
           updatedAt: new Date(),
         },
       });
-
-      await this.prisma.player.deleteMany({ where: { roomId } });
 
       if (count > 0) {
         console.log(`[DB] Room ${roomId} has been closed. History is preserved.`);
