@@ -303,6 +303,7 @@ export const startTournament = async (userId, roomId, prismaClient) => {
     where: { id: roomId },
     data: {
       isClosed: true, // 게임 시작 후 새로운 플레이어 참가 불가
+      status: "IN_PROGRESS",
       updatedAt: new Date(),
     },
     include: {

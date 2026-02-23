@@ -5,6 +5,28 @@ import { getWebSocketEventService } from "#modules/game/service/websocketEventSe
 import { sendServiceResponse, createErrorResponse, sendResponse } from "#shared/index.js";
 
 /**
+ * 내가 현재 참여 중인 활성 방 조회
+ */
+export const getMyActiveRoom = async (request, reply) => {
+  try {
+    const userId = request.user.userId;
+    const activePlayer = await request.server.prisma.player.findFirst({
+      where: {
+        userId,
+        room: { status: { in: ["WAITING", "IN_PROGRESS"] } },
+      },
+      select: { roomId: true },
+    });
+    return reply.send({
+      success: true,
+      data: { roomId: activePlayer?.roomId || null },
+    });
+  } catch (error) {
+    return reply.send({ success: true, data: { roomId: null } });
+  }
+};
+
+/**
  * 게임 룸 생성
  */
 export const createGameRoom = async (request, reply) => {

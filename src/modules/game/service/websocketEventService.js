@@ -38,7 +38,7 @@ export class WebSocketEventService {
         if (logger) logger("Failed to fetch host info for room:created", err);
       }
     }
-    return this.safeSend(() => this.socketService.broadcast("room:created", room), "room:created", logger);
+    return this.safeSend(() => this.socketService.broadcast("room:created", { room }), "room:created", logger);
   }
 
   /** 플레이어 참가 알림 (전체 알림으로 목록 갱신 + 해당 룸 알림) */
