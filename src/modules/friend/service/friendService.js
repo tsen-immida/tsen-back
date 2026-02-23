@@ -1,3 +1,5 @@
+import { NotFoundError, ValidationError, ConflictError } from "#shared/errors/index.js";
+
 export const recvUserfriendlist = async (userId, prismaClient) => {
   const prisma = prismaClient;
   const list = await prisma.user.findFirst({
@@ -52,40 +54,41 @@ export const updateFriendStatus = async (userId, userData, prismaClient) => {
   const prisma = prismaClient;
   const { friendName, status } = userData;
 
-  const requester = await prisma.user.findUnique({
+  const targetUser = await prisma.user.findUnique({
     where: { username: friendName },
   });
 
-  if (!requester) throw new Error("request not found");
+  if (!targetUser) throw new NotFoundError("User not found");
 
-  const requeststatus = await prisma.friend.findUnique({
-    where: {
-      requesterId_receiverId: {
-        requesterId: requester.id,
-        receiverId: userId,
-      },
-    },
-  });
+  // 친구 관계는 양방향으로 존재할 수 있으므로 두 방향 모두 검색
+  const record =
+    (await prisma.friend.findUnique({
+      where: { requesterId_receiverId: { requesterId: targetUser.id, receiverId: userId } },
+    })) ??
+    (await prisma.friend.findUnique({
+      where: { requesterId_receiverId: { requesterId: userId, receiverId: targetUser.id } },
+    }));
 
-  if (requeststatus.status === status) {
-    throw new Error(`Status is already set to ${status}`);
+  if (!record) throw new NotFoundError("Friendship not found");
+
+  if (record.status === status) {
+    throw new ConflictError(`Status is already set to ${status}`);
   }
 
+  const whereClause =
+    record.requesterId === targetUser.id
+      ? { requesterId_receiverId: { requesterId: targetUser.id, receiverId: userId } }
+      : { requesterId_receiverId: { requesterId: userId, receiverId: targetUser.id } };
+
   const updateStatus = await prisma.friend.update({
-    where: {
-      requesterId_receiverId: {
-        requesterId: requester.id,
-        receiverId: userId,
-      },
-    },
+    where: whereClause,
     data: { status },
     include: {
       requester: {
-        select: {
-          id: true,
-          username: true,
-          nickname: true,
-        },
+        select: { id: true, username: true, nickname: true },
+      },
+      receiver: {
+        select: { id: true, username: true, nickname: true },
       },
     },
   });
@@ -105,11 +108,11 @@ export const requestFriend = async (userId, userData, prismaClient) => {
   });
 
   if (!receiver) {
-    throw new Error("Unregistered users");
+    throw new NotFoundError("Unregistered users");
   }
 
   if (userId === receiver.id) {
-    throw new Error("Cannot request friend to yourself");
+    throw new ValidationError("Cannot request friend to yourself");
   }
 
   const requestfriend = await prisma.friend.create({
