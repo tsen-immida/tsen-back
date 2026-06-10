@@ -59,7 +59,7 @@
     "qrcode": "^1.5.4",
     "socket.io": "^4.7.4",
     "speakeasy": "^2.0.0",
-    "ws": "^8.15.1"
+    "ws": "^8.21.0"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.2.0",
